@@ -73,6 +73,34 @@ MODELS: Dict[str, str] = {
 }
 AVAILABLE_MODELS = list(MODELS.keys())
 
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
+
 _BUILD_SCRIPT_TEMPLATE = """\
 (async () => {
   window.__ai = {out: [], done: false, err: null, status: null, cur: 0};
@@ -226,6 +254,15 @@ class _NDJSONParser:
                     yield final_content
                 self.done = True
 
+# Persistent browser session (reused across turns). Because reCAPTCHA Enterprise
+# only mints a token in a session with a real display, the persistent session
+# starts headless and is recreated headful on the first turn if the headless
+# attempt cannot mint a token.
+_allenai_session = None
+_allenai_session_lock = threading.Lock()
+_allenai_initialized = False
+_allenai_headless = True
+
 
 async def _wait_for_ready(session: CDPSession, attempts: int = 120) -> bool:
     """Poll until reCAPTCHA Enterprise loads, accepting the ToS dialog as it appears.
@@ -240,8 +277,68 @@ async def _wait_for_ready(session: CDPSession, attempts: int = 120) -> bool:
                 return True
         except Exception:
             pass
-        await asyncio.sleep(0.5)
+        await wait_for_page(session, _WAIT_RECAPTCHA_JS + " === 'ready'", timeout=1.0)
     return False
+
+
+async def _ensure_session(headless: bool, proxy: Optional[str] = None) -> CDPSession:
+    """Return a live persistent CDP session, creating one if needed.
+
+    ``headless`` selects the launch mode. If a session already exists but in the
+    opposite mode (headless vs headful) it is closed and recreated, since the
+    two modes cannot coexist and reCAPTCHA token minting may require headful.
+    """
+    global _allenai_session, _allenai_initialized, _allenai_headless
+    mode = "headful" if not headless else "headless"
+
+    if _allenai_session is not None and _allenai_initialized:
+        try:
+            await _allenai_session.get_title()
+            if _allenai_headless == headless:
+                return _allenai_session
+            # Opposite display mode -> recreate.
+            await _allenai_session.close()
+        except Exception:
+            try:
+                await _allenai_session.close()
+            except Exception:
+                pass
+        _allenai_session = None
+        _allenai_initialized = False
+        _allenai_headless = headless
+
+    with _allenai_session_lock:
+        if _allenai_session is not None and _allenai_initialized:
+            try:
+                await _allenai_session.get_title()
+                if _allenai_headless == headless:
+                    return _allenai_session
+                await _allenai_session.close()
+            except Exception:
+                try:
+                    await _allenai_session.close()
+                except Exception:
+                    pass
+            _allenai_session = None
+            _allenai_initialized = False
+            _allenai_headless = headless
+
+        session = CDPSession(headless=headless, launch_stealth_chrome=True, proxy=proxy)
+        await session.start()
+        await session.navigate(CHAT_URL)
+
+        if not await _wait_for_ready(session):
+            # Could not ready the page in this mode; leave session assigned so
+            # callers can decide (headless->headful fallback recreates below).
+            _allenai_session = session
+            _allenai_initialized = True
+            _allenai_headless = headless
+            return session
+
+        _allenai_session = session
+        _allenai_initialized = True
+        _allenai_headless = headless
+        return session
 
 
 async def _attempt(
@@ -257,15 +354,13 @@ async def _attempt(
 ) -> Optional[str]:
     """Run one browser attempt; push deltas/errors, return a short status string.
 
-    Returns ``"ok"`` when the stream finished, a status sentinel (e.g.
-    ``"notoken"``) when the captcha never resolved, or ``"error"`` for fatal
-    failures already reported on ``output``.
+    Uses the persistent session (recreated headful if headless can't mint a
+    reCAPTCHA token). Returns ``"ok"`` when the stream finished, a status
+    sentinel (e.g. ``"notoken"``) when the captcha never resolved, or
+    ``"error"`` for fatal failures already reported on ``output``.
     """
-    session = CDPSession(headless=headless, launch_stealth_chrome=True, proxy=proxy)
+    session = await _ensure_session(headless, proxy)
     try:
-        await session.start()
-        await session.navigate(CHAT_URL)
-
         if not await _wait_for_ready(session):
             return "nocaptcha"
 
@@ -301,7 +396,8 @@ async def _attempt(
                 return "error"
             if state.get("done"):
                 break
-            await asyncio.sleep(0.3)
+            # Page-side wait for completion instead of fixed sleep.
+            await wait_for_page(session, "window.__ai.done", timeout=0.5)
         else:
             output.put(("error", f"timed out after {timeout}s waiting for AllenAI"))
             return "error"
@@ -310,12 +406,17 @@ async def _attempt(
         return "ok"
     except Exception as exc:
         output.put(("error", str(exc)))
+        # Reset the persistent session on error so the next turn gets a fresh browser.
+        global _allenai_session, _allenai_initialized, _allenai_headless
+        if _allenai_session:
+            try:
+                await _allenai_session.close()
+            except Exception:
+                pass
+            _allenai_session = None
+            _allenai_initialized = False
+            _allenai_headless = True
         return "error"
-    finally:
-        try:
-            await session.close()
-        except Exception:
-            pass
 
 
 async def _run_browser(

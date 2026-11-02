@@ -22,6 +22,7 @@ from llm4free.llm.utils import (
     ChoiceDelta,
     CompletionUsage,
     count_tokens,
+    format_prompt,
 )
 
 BOLD = "\033[1m"
@@ -70,22 +71,6 @@ def _resolve_model(name: str) -> str:
             f"Unknown Gemini model: {name!r}. Available models: {', '.join(MODEL_MODE)}"
         )
     return resolved
-
-
-def _convert_messages(messages: List[Dict[str, str]]) -> str:
-    parts: List[str] = []
-    for message in messages:
-        role = message.get("role", "user")
-        content = message.get("content", "")
-        if not content:
-            continue
-        if role == "system":
-            parts.append(f"System: {content}")
-        elif role == "assistant":
-            parts.append(f"Assistant: {content}")
-        else:
-            parts.append(f"User: {content}")
-    return "\n".join(parts)
 
 
 def _iter_wrb_payloads(value: Any) -> Generator[str, None, None]:
@@ -160,7 +145,7 @@ class Completions(BaseCompletions):
         **kwargs: Any,
     ) -> Any:
         resolved = _resolve_model(model)
-        prompt = _convert_messages(messages)
+        prompt = format_prompt(messages)
 
         request_uuid = str(uuid.uuid4()).upper()
         request = [None] * 97

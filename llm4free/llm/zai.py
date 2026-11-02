@@ -73,6 +73,34 @@ _FOOTER_MARKERS = (
     "GLM-5.3",
 )
 
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
+
 # Persistent browser session (reused across turns).
 _zai_session = None
 _zai_session_lock = threading.Lock()
@@ -141,7 +169,12 @@ async def _wait_for_idle(session: CDPSession, attempts: int = 40) -> None:
                 return
         except Exception:
             pass
-        await asyncio.sleep(0.5)
+        await wait_for_page(
+            session,
+            "!!document.querySelector('.sendMessageButton') && "
+            "!!document.querySelector('textarea, [contenteditable=\"true\"]')",
+            timeout=10.0,
+        )
 
 
 async def _ensure_session() -> CDPSession:
@@ -202,13 +235,20 @@ async def _run_browser(
         deadline = time.time() + timeout
         current = ""
         stable_since = None
+        body_len = 0
         while time.time() < deadline:
-            await asyncio.sleep(0.5)
+            # Page-side wait for new DOM text instead of fixed sleep.
+            await wait_for_page(
+                session,
+                "(document.body.innerText || '').length > " + str(body_len),
+                timeout=0.5,
+            )
             try:
                 body = await session.evaluate_js("document.body.innerText || ''")
             except Exception:
                 body = ""
             if isinstance(body, str):
+                body_len = len(body)
                 reply = _extract_reply(body, prompt)
                 if reply and reply != current:
                     delta = reply[len(current):]

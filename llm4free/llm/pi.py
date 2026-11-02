@@ -135,6 +135,34 @@ MARK_DONE = "PI_DONE:"  # stream finished
 
 _PI_TALK_URL = "https://pi.ai/talk"
 
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
+
 _CONSOLE_SETUP_JS = r"""
 (() => {
   if (!window.__llm4free_console) {
@@ -469,7 +497,12 @@ class _BrowserBackend:
                     await self.session.bypass_turnstile()
                 except RuntimeError:
                     pass
-            await asyncio.sleep(1.5)
+            # Wait on the page side for the interstitial to clear instead of a fixed sleep.
+            await wait_for_page(
+                self.session,
+                '"just a moment" not in (document.title || "").toLowerCase()',
+                timeout=3.0,
+            )
         try:
             title = await self.session.get_title()
         except RuntimeError:
@@ -557,7 +590,11 @@ class _BrowserBackend:
                     raise exceptions.FailedToGenerateResponseError(
                         f"PiAI: /api/chat/start failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
                     )
-            await asyncio.sleep(0.25)
+            await wait_for_page(
+                self.session,
+                "(window.__llm4free_console||[]).length > " + str(cursor),
+                timeout=0.5,
+            )
         raise TimeoutError(f"PiAI: /api/chat/start did not complete within {timeout:.0f}s")
 
     async def stream_chat(
@@ -605,7 +642,11 @@ class _BrowserBackend:
                     raise exceptions.FailedToGenerateResponseError(
                         f"PI.ai request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
                     )
-            await asyncio.sleep(0.3)
+            await wait_for_page(
+                self.session,
+                "(window.__llm4free_console||[]).length > " + str(cursor),
+                timeout=0.5,
+            )
         raise TimeoutError(f"PiAI: chat stream did not finish within {timeout:.0f}s")
 
     async def fetch_voice(
@@ -659,7 +700,11 @@ class _BrowserBackend:
                     raise exceptions.FailedToGenerateResponseError(
                         f"PiAI: voice request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
                     )
-            await asyncio.sleep(0.3)
+                await wait_for_page(
+                    self.session,
+                    "(window.__llm4free_console||[]).length > " + str(cursor),
+                    timeout=0.5,
+                )
         raise TimeoutError(f"PiAI: voice download did not finish within {timeout:.0f}s")
 
 

@@ -77,6 +77,68 @@ AVAILABLE_MODELS = [
 ]
 
 
+# Persistent browser session (reused across turns).
+_deepinfra_session = None
+_deepinfra_session_lock = threading.Lock()
+_deepinfra_initialized = False
+
+
+async def _ensure_session(proxy: Optional[str] = None) -> CDPSession:
+    """Return a live persistent CDP session, creating one if needed.
+
+    The session is launched once with stealth Chrome, navigated to
+    ``CHAT_URL`` and the Cloudflare/Turnstile challenge is allowed to clear.
+    Subsequent calls reuse it; only the in-page state is reset between turns.
+    """
+    global _deepinfra_session, _deepinfra_initialized
+    if _deepinfra_session is not None and _deepinfra_initialized:
+        try:
+            await _deepinfra_session.get_title()
+            return _deepinfra_session
+        except Exception:
+            try:
+                await _deepinfra_session.close()
+            except Exception:
+                pass
+            _deepinfra_session = None
+            _deepinfra_initialized = False
+
+    with _deepinfra_session_lock:
+        if _deepinfra_session is not None and _deepinfra_initialized:
+            try:
+                await _deepinfra_session.get_title()
+                return _deepinfra_session
+            except Exception:
+                try:
+                    await _deepinfra_session.close()
+                except Exception:
+                    pass
+                _deepinfra_session = None
+                _deepinfra_initialized = False
+
+        session = CDPSession(headless=True, launch_stealth_chrome=True, proxy=proxy)
+        await session.start()
+        await session.navigate(CHAT_URL)
+        # Wait for the page to be interactive instead of a fixed sleep.
+        await wait_for_page(
+            session,
+            "document.querySelector('.sendMessageButton') || "
+            "document.querySelector('textarea, [contenteditable=\"true\"]')",
+            timeout=15.0,
+        )
+        # Human-ish pointer warmup keeps the Turnstile challenge from failing.
+        for x, y in ((120, 200), (400, 300), (600, 480)):
+            await session.mouse_move(x, y)
+
+        # The Turnstile <script> loads asynchronously; wait for it on the page
+        # instead of fixed client sleeps.
+        await wait_for_page(session, "typeof window.turnstile === 'object'", timeout=10.0)
+
+        _deepinfra_session = session
+        _deepinfra_initialized = True
+        return session
+
+
 def _resolve_proxy(proxy: Any) -> Optional[str]:
     """Normalize a proxy argument to a single URL string (or ``None``).
 
@@ -173,6 +235,33 @@ _POLL_JS = (
     "return JSON.stringify({chunk:s,done:d.done,err:d.err,status:d.status});})()"
 )
 
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
 # Diagnostic snapshot when the flow fails to start — explains *why* (proxy or
 # Cloudflare block vs a code error) instead of surfacing a bare sentinel.
 _DIAG_JS = (
@@ -229,24 +318,11 @@ async def _run_browser(
     output: "queue.Queue[Tuple[str, Optional[Any]]]",
     proxy: Optional[str] = None,
 ) -> None:
-    """Drive the stealth browser once and push deltas/errors onto ``output``."""
-    session = CDPSession(headless=True, launch_stealth_chrome=True, proxy=proxy)
+    """Drive the (persistent) stealth browser and push deltas/errors onto ``output``."""
+    session = await _ensure_session(proxy)
     try:
-        await session.start()
-        await session.navigate(CHAT_URL)
-        await asyncio.sleep(2.5)
-        # Human-ish pointer warmup keeps the Turnstile challenge from failing.
-        for x, y in ((120, 200), (400, 300), (600, 480)):
-            await session.mouse_move(x, y)
-            await asyncio.sleep(0.2)
-
-        # The Turnstile <script> loads asynchronously; over a slow proxy the
-        # page can render before ``window.turnstile`` exists. Wait for it so we
-        # don't fail with "cannot read 'render' of undefined".
-        for _ in range(40):  # up to ~10s
-            if (await session.evaluate_js("typeof window.turnstile")) == "object":
-                break
-            await asyncio.sleep(0.25)
+        # Reset per-request in-page state (the script re-initialises it).
+        await session.evaluate_js("window.__di = {out: [], done: false, err: null, status: null, cur: 0};")
 
         started = await session.evaluate_js_stdin(_build_script(model, messages, params))
         if started != "started":
@@ -273,7 +349,8 @@ async def _run_browser(
                 return
             if state.get("done"):
                 break
-            await asyncio.sleep(0.4)
+            # Wait on the page side for completion instead of a fixed client sleep.
+            await wait_for_page(session, "window.__di.done", timeout=0.5)
         else:
             output.put(("error", f"timed out after {timeout}s waiting for DeepInfra"))
             return
@@ -282,11 +359,15 @@ async def _run_browser(
         output.put(("done", None))
     except Exception as exc:  # pragma: no cover - defensive
         output.put(("error", str(exc)))
-    finally:
-        try:
-            await session.close()
-        except Exception:
-            pass
+        # Reset the persistent session on error so the next turn gets a fresh browser.
+        global _deepinfra_session, _deepinfra_initialized
+        if _deepinfra_session:
+            try:
+                await _deepinfra_session.close()
+            except Exception:
+                pass
+            _deepinfra_session = None
+            _deepinfra_initialized = False
 
 
 def _stream_deltas(

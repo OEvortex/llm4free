@@ -47,6 +47,34 @@ _EVENT_PREFIX = "VENICE_EVENT:"
 _ERROR_PREFIX = "VENICE_ERR:"
 _DONE_MARKER = "VENICE_DONE"
 
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
+
 # Persistent session
 _venice_session = None
 _venice_session_lock = threading.Lock()
@@ -173,7 +201,13 @@ async def _wait_for_challenge(session: CDPSession, attempts: int = 15) -> None:
             await session.bypass_turnstile()
         except Exception:
             pass
-        await asyncio.sleep(1)
+        # Wait on the page side for the interstitial to clear instead of a fixed sleep.
+        await wait_for_page(
+            session,
+            '"just a moment" not in (document.title || "").toLowerCase() && '
+            '"cloudflare" not in (document.title || "").toLowerCase()',
+            timeout=2.0,
+        )
 
 
 async def _ensure_session() -> CDPSession:
@@ -232,7 +266,9 @@ async def _run_browser(
             try:
                 chunk = await session.evaluate_js(_CONSOLE_POLL_JS)
             except Exception:
-                await asyncio.sleep(0.5)
+                await wait_for_page(
+                    session, "document.readyState === 'complete'", timeout=0.5
+                )
                 continue
             if isinstance(chunk, str) and chunk:
                 for line in chunk.split("\n"):
@@ -294,7 +330,12 @@ async def _run_browser(
                         current = content
                         if delta:
                             output.put(("delta", delta))
-            await asyncio.sleep(0.3)
+            # Page-side wait for new console output instead of fixed sleep.
+            await wait_for_page(
+                session,
+                "(window.__llm4free_console||[]).length > window.__venice_cursor",
+                timeout=0.5,
+            )
 
         output.put(("error", f"timed out after {timeout}s waiting for Venice"))
     except Exception as exc:

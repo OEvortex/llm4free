@@ -1,5 +1,7 @@
+import threading
 import json
 import time
+import threading
 import uuid
 from typing import Any, Dict, Generator, List, Literal, Optional, Union, overload
 
@@ -25,6 +27,77 @@ AVAILABLE_MODELS = [
     "openai-gpt-oss-120b",
     "Meta-Llama-3-3-70B-Instruct",
 ]
+
+
+async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client — no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False
+
+
+# Persistent browser session (reused across turns).
+_akash_session = None
+_akash_session_lock = threading.Lock()
+_akash_initialized = False
+
+
+async def _ensure_session() -> CDPSession:
+    """Return a live persistent CDP session, creating one if needed."""
+    global _akash_session, _akash_initialized
+    if _akash_session is not None and _akash_initialized:
+        try:
+            await _akash_session.get_title()
+            return _akash_session
+        except Exception:
+            try:
+                await _akash_session.close()
+            except Exception:
+                pass
+            _akash_session = None
+            _akash_initialized = False
+
+    with _akash_session_lock:
+        if _akash_session is not None and _akash_initialized:
+            try:
+                await _akash_session.get_title()
+                return _akash_session
+            except Exception:
+                try:
+                    await _akash_session.close()
+                except Exception:
+                    pass
+                _akash_session = None
+                _akash_initialized = False
+
+        session = CDPSession(headless=True)
+        await session.start()
+        await session.navigate("https://chat.akash.network/")
+        await session.install_console_capture()
+        await session.evaluate_js("window.__llm4free_console = [];")
+        _akash_session = session
+        _akash_initialized = True
+        return session
 
 
 class Completions(BaseCompletions):
@@ -63,11 +136,11 @@ class Completions(BaseCompletions):
             asyncio.set_event_loop(loop)
             try:
                 async def run():
-                    session = CDPSession(headless=True)
+                    session = await _ensure_session()
                     try:
-                        await session.start()
-                        await session.navigate("https://chat.akash.network/")
-                        await session.install_console_capture()
+                        # Reset the per-request console buffer so we only read
+                        # chunks produced by this request.
+                        await session.evaluate_js("window.__llm4free_console = [];")
                         payload = {
                             "id": uuid.uuid4().hex,
                             "messages": messages,
@@ -118,7 +191,11 @@ class Completions(BaseCompletions):
                             except Exception:
                                 break
                             if not isinstance(buf, str):
-                                await asyncio.sleep(1)
+                                await wait_for_page(
+                                    session,
+                                    "document.readyState === 'complete'",
+                                    timeout=0.5,
+                                )
                                 continue
                             lines = buf.split("\n")
                             for line in lines[seen:]:
@@ -139,15 +216,30 @@ class Completions(BaseCompletions):
                                     ))
                             if any(l.startswith("AKASH_DONE") or l.startswith("AKASH_ERR") for l in lines[seen-10:seen]):
                                 break
-                            await asyncio.sleep(0.5)
+                            # Page-side wait for new console output instead of fixed sleep.
+                            await wait_for_page(
+                                session,
+                                "(window.__llm4free_console||[]).join('\\n').split('\\n').length > "
+                                + str(len(lines)),
+                                timeout=0.5,
+                            )
                         result.append(ChatCompletionChunk(
                             id=request_id,
                             choices=[Choice(index=0, delta=ChoiceDelta(content=None, role=None), finish_reason="stop")],
                             created=created_time,
                             model=model,
                         ))
-                    finally:
-                        await session.close()
+                    except Exception as exc:
+                        result.append(IOError(f"AkashGPT request failed: {exc}"))
+                        # Reset the persistent session on error so the next turn gets a fresh browser.
+                        global _akash_session, _akash_initialized
+                        if _akash_session:
+                            try:
+                                await _akash_session.close()
+                            except Exception:
+                                pass
+                            _akash_session = None
+                            _akash_initialized = False
                 loop.run_until_complete(run())
             finally:
                 loop.close()
@@ -155,6 +247,10 @@ class Completions(BaseCompletions):
         t = threading.Thread(target=_run, daemon=True)
         t.start()
         t.join(timeout or 90)
+        # Surface any error captured during the run.
+        for item in result:
+            if isinstance(item, IOError):
+                raise item
         return iter(result)
 
     def _non_stream(self, request_id, created_time, model, messages, timeout):
