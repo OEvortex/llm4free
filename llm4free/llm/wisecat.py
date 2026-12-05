@@ -105,7 +105,7 @@ class Completions(BaseCompletions):
 
             for line in response.iter_lines():
                 if line:
-                    decoded_line = line.decode("utf-8").strip()
+                    decoded_line = (line if isinstance(line, str) else line.decode("utf-8")).strip()
 
                     # Parse content lines (format: 0:"content")
                     content_match = re.match(r'^0:"(.*)"$', decoded_line)
@@ -206,7 +206,7 @@ class Completions(BaseCompletions):
 
             for line in response.iter_lines():
                 if line:
-                    decoded_line = line.decode("utf-8").strip()
+                    decoded_line = (line if isinstance(line, str) else line.decode("utf-8")).strip()
 
                     # Parse content lines
                     content_match = re.match(r'^0:"(.*)"$', decoded_line)

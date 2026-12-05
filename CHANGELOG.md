@@ -9,6 +9,10 @@ All notable changes to this project will be documented in this file.
 - **NoteGPT free models** — re-verified the anonymous endpoint against the live model picker: `TA/deepseek-ai/DeepSeek-V3` and `TA/deepseek-ai/DeepSeek-R1` now work anonymously and were added. `gpt-5-mini`, `gemini-3-flash-preview`, `deepseek-reasoner`, `deepseek-chat`, `minimax-m3` and `notegpt` are rejected upstream (`164001`) and documented as such. Rejected models now surface that upstream error instead of silently returning an empty completion.
 - **Toolbaz models** — refreshed from the live picker (exact `writing.php` slugs probed one by one): added `L3-70B-Euryale-v2.1`, `Llama-4-Maverick`, `toolbaz_v4` and `gpt-4o-latest` (the old `gpt-4o` slug now fails upstream). Case-sensitive slugs are preserved through `resolve_model()` aliases. The picker's `unfiltered_x` is unavailable upstream and `toolbaz-v4.5-fast` is rejected, so neither is listed (the latter aliases to `toolbaz-v5`).
 
+### 🐛 Fixed
+- **OllamaSwarm** — corrected the default-model rename to `qwen3.8:27b`: the `/api/tags` probe fallback still returned the old `beam:cloud` slug.
+- **WiseCat** — streaming parser now handles `str` lines from the built-in HTTP client (not just `bytes`), keeping the whitespace trimming its line regexes rely on.
+
 ### 🚮 Removed
 - **RewindAI** — provider removed. The anonymous chat endpoint now requires a browser-minted Turnstile captcha token (`403 CAPTCHA_REQUIRED`) and the provider's `chrome120` impersonation is Cloudflare-blocked, so it no longer works as a plain HTTP provider. (The upstream catalogue still exists: 10 `ANONYMOUS`-tier chat models.)
 

@@ -8,7 +8,7 @@ Usage::
     from llm4free.llm.ollama_swarm import OllamaSwarm
     client = OllamaSwarm()
     resp = client.chat.completions.create(
-        model="beam:cloud",
+        model="qwen3.8:27b",
         messages=[{"role": "user", "content": "Tell me a joke"}],
     )
     print(resp.choices[0].message.content)
@@ -131,7 +131,7 @@ def _fofa_discover(max_results: int = 50) -> List[str]:
 
 
 def _probe_server(url: str) -> Optional[Tuple[str, List[str]]]:
-    """Probe a server for available beam model."""
+    """Probe a server for the qwen3.8:27b model."""
     with requests.Session() as s:
         try:
             # Check OpenAI-compatible /v1/models endpoint
@@ -141,10 +141,10 @@ def _probe_server(url: str) -> Optional[Tuple[str, List[str]]]:
                 models = [
                     m.get("id", "")
                     for m in data.get("data", [])
-                    if m.get("id") in ("beam:cloud", "beam")
+                    if m.get("id") in ("qwen3.8:27b", "qwen3.8")
                 ]
                 if models:
-                    return url, ["beam:cloud"]
+                    return url, ["qwen3.8:27b"]
         except Exception:
             pass
 
@@ -155,10 +155,10 @@ def _probe_server(url: str) -> Optional[Tuple[str, List[str]]]:
                 models = [
                     m.get("name", "")
                     for m in r.json().get("models", [])
-                    if m.get("name") in ("beam:cloud", "beam")
+                    if m.get("name") in ("qwen3.8:27b", "qwen3.8")
                 ]
                 if models:
-                    return url, ["beam:cloud"]
+                    return url, ["qwen3.8:27b"]
         except Exception:
             return None
     return None
@@ -439,7 +439,7 @@ class OllamaSwarm(OpenAICompatibleProvider):
         self.chat = Chat(self)
 
     def convert_model_name(self, model: str) -> str:
-        return "beam:cloud"
+        return "qwen3.8:27b"
 
     @staticmethod
     def _last_user_text(messages: List[Dict[str, str]]) -> str:
@@ -470,9 +470,9 @@ class OllamaSwarm(OpenAICompatibleProvider):
 if __name__ == "__main__":
     client = OllamaSwarm()
     response = client.chat.completions.create(
-        model="beam:cloud",
+        model="qwen3.8:27b",
         messages=[{"role": "user", "content": "Tell me a joke"}],
     )
     if isinstance(response, ChatCompletion):
         message = response.choices[0].message
-        print("beam:cloud ->", message.content if message and message.content else "")
+        print("qwen3.8:27b ->", message.content if message and message.content else "")
