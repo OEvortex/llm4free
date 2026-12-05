@@ -61,13 +61,13 @@ from llm4free.llm.deepinfra import DeepInfra
 from llm4free.llm.allenai import AllenAI
 from llm4free.llm.gemini import Gemini
 from llm4free.llm.gptfree import GptFree
+from llm4free.llm.gptme import GPTMe
 from llm4free.llm.ibm import IBM
 from llm4free.llm.k2think import K2Think
 from llm4free.llm.liquid import Liquid
 from llm4free.llm.miklium import Miklium
 from llm4free.llm.netwrck import Netwrck
 from llm4free.llm.notegpt import NoteGPT
-from llm4free.llm.rewind import RewindAI
 from llm4free.llm.ollama_swarm import OllamaSwarm
 from llm4free.llm.pi import PiAI
 from llm4free.llm.toolbaz import Toolbaz
@@ -121,12 +121,12 @@ __all__ = [
     "AIForg",
     "Gemini",
     "GptFree",
+    "GPTMe",
     "IBM",
     "ChatJimmy",
     "K2Think",
     "Liquid",
     "Netwrck",
-    "RewindAI",
     "Nvidia",
     "OllamaSwarm",
     "OpenRouter",

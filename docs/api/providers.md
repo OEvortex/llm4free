@@ -46,8 +46,9 @@ Client.get_free_tts_providers()
 
 ### Free Chat Providers (no API key)
 
-`AkashGPT`, `ChatGPT`, `ChatJimmy`, `Gemini`, `GptFree`, `IBM`, `K2Think`,
-`Miklium`, `Netwrck`, `OllamaSwarm`, `PiAI`, `Toolbaz`, `TypliAI`, `WiseCat`.
+`AkashGPT`, `ChatGPT`, `ChatJimmy`, `Gemini`, `GptFree`, `GPTMe`, `IBM`,
+`K2Think`, `Miklium`, `Netwrck`, `NoteGPT`, `OllamaSwarm`, `PiAI`, `Toolbaz`,
+`TypliAI`, `WiseCat`.
 
 ### Authenticated Chat Providers
 

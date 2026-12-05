@@ -40,16 +40,17 @@ live in `llm4free.llm.Auth` and are also re-exported from `llm4free.llm`.
 | ChatJimmy | `ChatJimmy` | `llama3.1-8B` |
 | Gemini | `Gemini` | `gemini-3.6-flash`, `gemini-3.1-pro`, `gemini-3.5-flash-lite` |
 | GptFree | `GptFree` | `gpt-4o` |
+| GPTMe | `GPTMe` | `gpt-6-luna`, `gpt-6-1-terra` |
 | IBM | `IBM` | `granite-reasoning-deep`, `granite-reasoning-light` |
 | K2Think | `K2Think` | `IFM/K2-Horizon-375B-A23B` |
 | Miklium | `Miklium` | `miklium`, `personalityless`, `male`, `female`, `all` |
 | Netwrck | `Netwrck` | `thedrummer/skyfall-36b-v2`, `inclusionai/ling-3.0-flash` |
 | OllamaSwarm | `OllamaSwarm` | models discovered from public Ollama endpoints |
 | PiAI | `PiAI` | `inflection_3_pi` |
-| RewindAI | `RewindAI` | `qwen/qwen-2.5-7b-instruct`, `qwen/qwen3-coder`, ... |
-| Toolbaz | `Toolbaz` | `toolbaz-v5`, `gpt-5`, `gemini-3.6-flash`, `deepseek-v3` |
+| Toolbaz | `Toolbaz` | `toolbaz-v5`, `gpt-5`, `gpt-4o-latest`, `gemini-3.6-flash`, `deepseek-v3`, `Llama-4-Maverick`, `L3-70B-Euryale-v2.1` |
 | TypliAI | `TypliAI` | `openai/gpt-4o-mini`, `anthropic/claude-sonnet-5-pro` |
 | WiseCat | `WiseCat` | `chat-model-small` (also accepted as `WiseCat/chat-model-small`) |
+| NoteGPT | `NoteGPT` | `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3`, `TA/deepseek-ai/DeepSeek-R1` |
 
 ### API key required (`llm4free.llm.Auth`)
 

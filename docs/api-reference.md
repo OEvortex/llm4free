@@ -271,6 +271,7 @@ The client discovers providers dynamically. A representative sample:
 | --------------- | ------------------------------------ | ------------- | --------------------------- |
 | `Gemini`        | `llm4free.llm.gemini`                | No            | Free, no API key needed     |
 | `GptFree`       | `llm4free.llm.gptfree`               | No            | Free, no API key needed     |
+| `GPTMe`         | `llm4free.llm.gptme`                 | No            | GPT.me chat, no API key     |
 | `Groq`          | `llm4free.llm.Auth.groq`             | Yes           | Fast inference, free tier   |
 | `DeepInfra`     | `llm4free.llm.Auth.deepinfra`        | Yes           | Open models                |
 | `OpenRouter`    | `llm4free.llm.Auth.openrouter`       | Yes           | Multi-model provider        |

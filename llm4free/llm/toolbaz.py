@@ -258,11 +258,18 @@ class Toolbaz(OpenAICompatibleProvider):
     required_auth = False
     default_model = "gemini-2.5-flash"
 
-    # These are the exact slugs accepted by writing.php. Display names such as
-    # "Gemini-3.6-Flash" are normalized by resolve_model().
+    # These are the exact slugs accepted by writing.php (verified live against
+    # the site's model picker, Dec 2026). Display names such as
+    # "Gemini-3.6-Flash" are normalized by resolve_model(). Note that some
+    # slugs are case-sensitive upstream ("Llama-4-Maverick",
+    # "L3-70B-Euryale-v2.1" — lowercase forms get INVALID_MODEL), hence the
+    # preserving aliases below. The picker's "unfiltered_x" entry currently
+    # answers "This model is unavailable" and "toolbaz-v4.5-fast" answers
+    # INVALID_ARGUMENT, so neither is listed (v4.5-fast aliases to v5).
     AVAILABLE_MODELS = [
         # ToolBaz
         "toolbaz-v5",
+        "toolbaz_v4",
         # Google
         "gemini-2.0-flash",
         "gemini-2.5-flash",
@@ -276,21 +283,29 @@ class Toolbaz(OpenAICompatibleProvider):
         # OpenAI
         "gpt-5",
         "gpt-5.2",
-        "gpt-4o",
+        "gpt-4o-latest",
         "gpt-oss-120b",
         "o3-mini",
         # Anthropic
         "claude-sonnet-4",
         # xAI
         "grok-4-fast",
+        # Meta
+        "Llama-4-Maverick",
         # Others (unfiltered)
+        "L3-70B-Euryale-v2.1",
         "midnight-rose",
     ]
 
     MODEL_ALIASES = {
-        "gpt-4o (latest)": "gpt-4o",
+        "gpt-4o (latest)": "gpt-4o-latest",
+        "gpt-4o": "gpt-4o-latest",
         "toolbaz-v4.5-fast": "toolbaz-v5",
-        "toolbaz-v4": "toolbaz-v5",
+        "toolbaz-v4": "toolbaz_v4",
+        "toolbaz_v4": "toolbaz_v4",
+        "l3-euryale-v2.1": "L3-70B-Euryale-v2.1",
+        "l3-70b-euryale-v2.1": "L3-70B-Euryale-v2.1",
+        "llama-4-maverick": "Llama-4-Maverick",
     }
 
     def __init__(self, timeout: int = 30, proxies: dict = {}, browser: str = "chrome"):

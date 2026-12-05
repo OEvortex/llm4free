@@ -15,9 +15,18 @@ completions endpoint on notegpt.io:
 
 The anonymous endpoint serves a subset of NoteGPT's non-premium models
 (``gpt-4.1-mini``, ``gpt-4o-mini``, ``gemini-3.1-flash-lite``,
-``deepseek-v4-flash``). A fresh ``get-prod-config`` token is single-use, so one
-is fetched per request. Other non-premium models require a signed-in session
-and are not reachable here.
+``deepseek-v4-flash``, ``TA/deepseek-ai/DeepSeek-V3``,
+``TA/deepseek-ai/DeepSeek-R1``). A fresh ``get-prod-config`` token is
+single-use, so one is fetched per request.
+
+Re-verified against the live site (Dec 2026): every other model the chat UI
+lists as non-advanced (``gpt-5-mini``, ``gemini-3-flash-preview``,
+``deepseek-reasoner``, ``deepseek-chat``, ``minimax-m3``, ``notegpt``) is
+rejected by this endpoint with code ``164001`` ("missing params") — the same
+response premium models and unknown model names get — so they require a
+signed-in session and are not reachable here. (The server-issued
+``/api/v1/model-config`` for the legacy flow lists only ``gpt-4.1-mini``;
+the endpoint itself accepts the six models above anonymously.)
 """
 
 import json
@@ -56,6 +65,8 @@ AVAILABLE_MODELS = [
     "gpt-4o-mini",
     "gemini-3.1-flash-lite",
     "deepseek-v4-flash",
+    "TA/deepseek-ai/DeepSeek-V3",
+    "TA/deepseek-ai/DeepSeek-R1",
 ]
 
 
@@ -90,8 +101,8 @@ class Completions(BaseCompletions):
         Mimics ``openai.chat.completions.create``.
 
         Args:
-            model: The NoteGPT model to use (only ``gpt-4.1-mini`` is served
-                anonymously).
+            model: The NoteGPT model to use (see ``AVAILABLE_MODELS``; any
+                other model is rejected by the anonymous endpoint).
             messages: List of message dictionaries.
             stream: Whether to yield ``ChatCompletionChunk`` deltas (``True``)
                 or return a single ``ChatCompletion`` (``False``).
@@ -116,6 +127,20 @@ class Completions(BaseCompletions):
         return self._create_non_stream(
             request_id, created_time, model, messages, timeout, proxies
         )
+
+    @staticmethod
+    def _raise_for_error_payload(item: Dict[str, Any]) -> None:
+        """Raise IOError for an upstream JSON error body (e.g. code 164001).
+
+        The anonymous endpoint answers unsupported/premium models with HTTP
+        200 and ``{"code": 164001, "message": "missing params"}`` instead of
+        an SSE stream; without this check that would look like an empty
+        completion. Successful stream items carry no ``code`` field.
+        """
+        code = item.get("code")
+        if code is not None and code != 100000:
+            message = item.get("message") or "unknown error"
+            raise IOError(f"NoteGPT request failed: code {code} - {message}")
 
     def _create_stream(
         self,
@@ -170,6 +195,14 @@ class Completions(BaseCompletions):
                 for line in text.split("\n"):
                     line = line.strip()
                     if not line.startswith("data:"):
+                        # Non-stream rejection bodies arrive as bare JSON.
+                        if line.startswith("{"):
+                            try:
+                                error_item = json.loads(line)
+                            except json.JSONDecodeError:
+                                continue
+                            if isinstance(error_item, dict):
+                                self._raise_for_error_payload(error_item)
                         continue
 
                     data = line[5:].strip()
@@ -184,6 +217,7 @@ class Completions(BaseCompletions):
 
                     if not isinstance(item, dict):
                         continue
+                    self._raise_for_error_payload(item)
 
                     delta_text = (
                         item.get("message")
@@ -217,6 +251,8 @@ class Completions(BaseCompletions):
                 model=model,
             )
 
+        except IOError:
+            raise
         except Exception as e:
             raise IOError(f"NoteGPT stream request failed: {e}") from e
 

@@ -380,6 +380,7 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 |---|---|---|
 | Gemini | `Gemini` | Multiple Gemini models |
 | GptFree | `GptFree` | GPT-4o-compatible endpoint |
+| GPTMe | `GPTMe` | GPT.me chat — `gpt-6-luna`, `gpt-6-1-terra` |
 | ChatGPT | `ChatGPT` | Public ChatGPT front-end |
 | Toolbaz | `Toolbaz` | Multiple models |
 | IBM | `IBM` | IBM Granite Playground |
@@ -394,6 +395,7 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 | OllamaSwarm | `OllamaSwarm` | Ollama-style swarm endpoint |
 | TypliAI | `TypliAI` | — |
 | WiseCat | `WiseCat` | — |
+| NoteGPT | `NoteGPT` | Anonymous endpoint: `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3/R1` |
 
 ### Chat — authenticated
 

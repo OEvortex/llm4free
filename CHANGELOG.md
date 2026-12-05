@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026.12.5] - 2026-12-05
+
+### ✨ Added
+- **GPTMe** — OpenAI-compatible provider for `gpt.me`'s anonymous chat (`POST /api/chat`, SSE): `gpt-6-luna` (default) and `gpt-6-1-terra`, system prompt passed via the upstream `role` field, 10k-char context window, and the per-IP daily free allowance tracked via `get_credits()`. `gpt-6-sol` is listed upstream but locked (`model_locked`), so it is not exposed.
+- **NoteGPT free models** — re-verified the anonymous endpoint against the live model picker: `TA/deepseek-ai/DeepSeek-V3` and `TA/deepseek-ai/DeepSeek-R1` now work anonymously and were added. `gpt-5-mini`, `gemini-3-flash-preview`, `deepseek-reasoner`, `deepseek-chat`, `minimax-m3` and `notegpt` are rejected upstream (`164001`) and documented as such. Rejected models now surface that upstream error instead of silently returning an empty completion.
+- **Toolbaz models** — refreshed from the live picker (exact `writing.php` slugs probed one by one): added `L3-70B-Euryale-v2.1`, `Llama-4-Maverick`, `toolbaz_v4` and `gpt-4o-latest` (the old `gpt-4o` slug now fails upstream). Case-sensitive slugs are preserved through `resolve_model()` aliases. The picker's `unfiltered_x` is unavailable upstream and `toolbaz-v4.5-fast` is rejected, so neither is listed (the latter aliases to `toolbaz-v5`).
+
+### 🚮 Removed
+- **RewindAI** — provider removed. The anonymous chat endpoint now requires a browser-minted Turnstile captcha token (`403 CAPTCHA_REQUIRED`) and the provider's `chrome120` impersonation is Cloudflare-blocked, so it no longer works as a plain HTTP provider. (The upstream catalogue still exists: 10 `ANONYMOUS`-tier chat models.)
+
+### ✅ Quality
+- Added offline provider tests (`tests/test_gptme.py`, `tests/test_notegpt.py`, `tests/test_toolbaz.py`) with mocked sessions covering SSE parsing, model resolution/aliases, context truncation, credits tracking, and upstream errors.
+
 ## [2026.10.25] - 2026-10-25
 
 ### ✨ Added
