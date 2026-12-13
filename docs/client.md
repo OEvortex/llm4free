@@ -76,7 +76,7 @@ Client
 Each namespace (`chat`, `images`, `audio`) maintains its own provider registry, resolution logic, and fallback queue. The parent `Client` instance coordinates shared configuration (API keys, proxies, exclusions) and caches provider instances across all namespaces.
 
 > [!NOTE]
-> Provider discovery scans the `llm4free.llm` package for OpenAI-compatible providers, `llm4free.TTI` for image providers, and `llm4free.TTS` for audio providers. The legacy `llm4free.Provider.Openai_comp` path no longer exists — import providers from `llm4free.llm` (e.g. `from llm4free.llm.Auth.groq import Groq`).
+> Provider discovery scans the `llm4free.llm` package for OpenAI-compatible providers, `llm4free.TTI` for image providers, and `llm4free.TTS` for audio providers. The legacy `llm4free.Provider.Openai_comp` path no longer exists — import providers from `llm4free.llm` (e.g. `from llm4free.llm.Auth import Groq`).
 
 ---
 
@@ -196,7 +196,7 @@ client = Client(
 )
 
 # With specific default providers
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 from llm4free.TTI.stablehorde import StableHordeAI
 
 client = Client(
@@ -272,7 +272,7 @@ for chunk in client.chat.completions.create(
         print(delta, end="", flush=True)
 
 # With specific provider
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 response = client.chat.completions.create(
     model="llama-3.3-70b-versatile",
     messages=[{"role": "user", "content": "Explain recursion."}],
@@ -728,7 +728,7 @@ client = Client(
 ### Per-Call Provider Override
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 # Use Groq for this specific call regardless of auto resolution
 response = client.chat.completions.create(

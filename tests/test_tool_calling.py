@@ -326,7 +326,7 @@ def test_client_returns_tool_calls(monkeypatch) -> None:
 
 
 def test_openrouter_parses_tool_calls(monkeypatch) -> None:
-    from llm4free.llm.Auth.openrouter import OpenRouter
+    from llm4free.llm.Auth import OpenRouter
 
     monkeypatch.setattr(
         OpenRouter, "_start_background_model_fetch", lambda self, api_key=None: None

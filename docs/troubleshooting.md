@@ -123,7 +123,7 @@ api_key = " gsk-your-key" # Bad - leading space!
 # Groq keys start with "gsk_"
 # DeepInfra keys are issued from deepinfra.com
 
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 client = Groq(api_key=api_key.strip())  # Remove whitespace
 ```
 
@@ -138,7 +138,7 @@ client = Groq(api_key=api_key.strip())  # Remove whitespace
 
 ```python
 # 1. Pass key directly (for testing only)
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 client = Groq(api_key="your-actual-key-here")
 
 # 2. Use environment variable (more secure)
@@ -204,7 +204,7 @@ except OSError:
     print("No internet connection")
 
 # 2. Increase timeout
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 client = Groq(api_key="key", timeout=60)  # 60 seconds instead of default
 
 # 3. Use a retry mechanism
@@ -229,7 +229,7 @@ response = safe_chat("Hello")
 
 ```python
 # 1. Increase timeout value
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(
     api_key="key",
@@ -265,7 +265,7 @@ client = Client(
 ```python
 # 1. Add delays between requests
 import time
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key")
 
@@ -325,7 +325,7 @@ help(client.chat.completions.create)
 > The legacy import paths `llm4free.Provider.Openai_comp.*` and top-level names like `Meta`, `GROQ`, `OpenAI` do **not** exist in this version. Use the verified paths below:
 >
 > - `from llm4free.llm.chatgpt import ChatGPT`
-> - `from llm4free.llm.Auth.groq import Groq`
+> - `from llm4free.llm.Auth import Groq`
 > - `from llm4free.client import Client`
 > - `from llm4free import DuckDuckGoSearch`
 
@@ -373,7 +373,7 @@ pip list | grep llm4free
 
 ```python
 import types
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key")
 
@@ -402,7 +402,7 @@ else:
 **Solutions:**
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key", timeout=120)
 
@@ -452,7 +452,7 @@ else:
     print(f"Normal response time: {duration:.1f}s")
 
 # 2. Use faster models (Groq is known for low latency)
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 client = Groq(api_key="key")
 response = client.chat.completions.create(
     model="llama-3.1-8b-instant",
@@ -538,7 +538,7 @@ Or implement manual fallback:
 ```python
 def chat_with_fallback(prompt):
     providers = [
-        ("Groq", lambda: __import__("llm4free.llm.Auth.groq", fromlist=["Groq"]).Groq(api_key="key"), "llama-3.3-70b-versatile"),
+        ("Groq", lambda: __import__("llm4free.llm.Auth", fromlist=["Groq"]).Groq(api_key="key"), "llama-3.3-70b-versatile"),
         ("ChatGPT", lambda: __import__("llm4free.llm.chatgpt", fromlist=["ChatGPT"]).ChatGPT(), "GPT-6-free"),
     ]
     for name, factory, model in providers:
@@ -564,7 +564,7 @@ def chat_with_fallback(prompt):
 # Good - environment variables
 import os
 api_key = os.getenv("GROQ_API_KEY")
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 client = Groq(api_key=api_key)
 
 # Good - .env file
@@ -580,7 +580,7 @@ client = Groq(api_key=api_key)
 
 ```python
 import asyncio
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 async def async_chat(prompt):
     loop = asyncio.get_event_loop()

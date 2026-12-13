@@ -168,7 +168,7 @@ print()
 ### Groq (API key)
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-api-key")
 
@@ -357,7 +357,7 @@ print("\n\nAll responses saved to responses.json")
 ### Handle interrupted streams
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-api-key", timeout=60)
 

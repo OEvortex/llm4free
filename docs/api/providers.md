@@ -214,6 +214,6 @@ from llm4free import Client
 client = Client(api_key="sk-...", drop_auth_providers=False)
 
 # Or pass credentials straight to a provider class
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 ai = Groq(api_key="gsk-...")
 ```

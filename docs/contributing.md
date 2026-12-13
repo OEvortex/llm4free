@@ -603,7 +603,7 @@ Include runnable examples:
 
 ```python
 # ✓ Good - complete, runnable example
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-key")
 response = client.chat.completions.create(

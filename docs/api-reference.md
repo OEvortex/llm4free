@@ -174,7 +174,7 @@ All providers in `llm4free.llm` subclass `OpenAICompatibleProvider` and expose t
 ```python
 from llm4free.llm.gemini import Gemini          # Free, no API key
 from llm4free.llm.gptfree import GptFree       # Free, no API key
-from llm4free.llm.Auth.groq import Groq        # Requires API key
+from llm4free.llm.Auth import Groq        # Requires API key
 from llm4free.llm.Auth.deepinfra import DeepInfra  # Requires API key
 ```
 
@@ -197,7 +197,7 @@ print(response.choices[0].message.content)
 Auth-required providers take an `api_key`:
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-key")
 response = client.chat.completions.create(
@@ -272,10 +272,10 @@ The client discovers providers dynamically. A representative sample:
 | `Gemini`        | `llm4free.llm.gemini`                | No            | Free, no API key needed     |
 | `GptFree`       | `llm4free.llm.gptfree`               | No            | Free, no API key needed     |
 | `GPTMe`         | `llm4free.llm.gptme`                 | No            | GPT.me chat, no API key     |
-| `Groq`          | `llm4free.llm.Auth.groq`             | Yes           | Fast inference, free tier   |
+| `Groq`          | `llm4free.llm.Auth.unified`             | Yes           | Fast inference, free tier   |
 | `DeepInfra`     | `llm4free.llm.Auth.deepinfra`        | Yes           | Open models                |
-| `OpenRouter`    | `llm4free.llm.Auth.openrouter`       | Yes           | Multi-model provider        |
-| `TogetherAI`    | `llm4free.llm.Auth.together_ai`      | Yes           | Open models                |
+| `OpenRouter`    | `llm4free.llm.Auth.unified`          | Yes           | Generated from provider.yaml |
+| `TogetherAI`    | `llm4free.llm.Auth.unified`      | Yes           | Open models                |
 
 For the full list, see [`llm4free/llm/README.md`](../llm4free/llm/README.md) and `Client.get_chat_providers()`.
 

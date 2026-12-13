@@ -13,6 +13,7 @@ from typing import (
     Iterable,
     List,
     Literal,
+    NoReturn,
     Optional,
     Sequence,
     TypedDict,
@@ -742,7 +743,7 @@ class OpenAICompatCompletions(BaseCompletions):
                 return value
         return delta_data.get(self.delta_content_keys[0])
 
-    def _raise_io_error(self, suffix: str, error: Exception) -> None:
+    def _raise_io_error(self, suffix: str, error: Exception) -> NoReturn:
         if self.non_stream_print_errors:
             print(f"Error during {self.error_label} {suffix}: {error}")
         if self.catch_curl_errors and isinstance(error, CurlError):

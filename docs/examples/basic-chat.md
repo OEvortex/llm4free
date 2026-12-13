@@ -109,7 +109,7 @@ print(client.chat.completions.create(
 ### Groq (API key)
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-key")
 print(client.chat.completions.create(

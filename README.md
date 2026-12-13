@@ -227,7 +227,7 @@ print(response.choices[0].message.content)
 Authenticated providers accept an `api_key`:
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-key")
 response = client.chat.completions.create(
@@ -402,20 +402,20 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 | Provider | Class | Module |
 |---|---|---|
 | AI4Chat | `AI4Chat` | `llm.ai4chat` |
-| Cerebras | `Cerebras` | `llm.Auth.cerebras` |
+| Cerebras | `Cerebras` | `llm.Auth.unified` (from `provider.yaml`) |
 | DeepAI | `DeepAI` | `llm.Auth.deep_ai` |
 | DeepInfra | `DeepInfra` | `llm.Auth.deepinfra` |
-| Groq | `Groq` | `llm.Auth.groq` |
-| HuggingFace | `HuggingFace` | `llm.Auth.huggingface` |
-| Nvidia | `Nvidia` | `llm.Auth.nvidia` |
-| OpenRouter | `OpenRouter` | `llm.Auth.openrouter` |
-| Sambanova | `Sambanova` | `llm.Auth.sambanova` |
-| TextPollinations | `TextPollinations` | `llm.Auth.textpollinations` |
-| TogetherAI | `TogetherAI` | `llm.Auth.together_ai` |
-| TwoAI | `TwoAI` | `llm.Auth.two_ai` |
-| UncensoredChat | `UncensoredChat` | `llm.Auth.uncensoredchat` |
-| Upstage | `Upstage` | `llm.Auth.upstage` |
-| Zenmux | `Zenmux` | `llm.Auth.zenmux` |
+| Groq | `Groq` | `llm.Auth.unified` (from `provider.yaml`) |
+| HuggingFace | `HuggingFace` | `llm.Auth.unified` (from `provider.yaml`) |
+| Nvidia | `Nvidia` | `llm.Auth.unified` (from `provider.yaml`) |
+| OpenRouter | `OpenRouter` | `llm.Auth.unified` (from `provider.yaml`) |
+| Sambanova | `Sambanova` | `llm.Auth.unified` (from `provider.yaml`) |
+| TextPollinations | `TextPollinations` | `llm.Auth.unified` (from `provider.yaml`) |
+| TogetherAI | `TogetherAI` | `llm.Auth.unified` (from `provider.yaml`) |
+| TwoAI | `TwoAI` | `llm.Auth.unified` (from `provider.yaml`) |
+| UncensoredChat | `UncensoredChat` | `llm.Auth.unified` (from `provider.yaml`) |
+| Upstage | `Upstage` | `llm.Auth.unified` (from `provider.yaml`) |
+| Zenmux | `Zenmux` | `llm.Auth.unified` (from `provider.yaml`) |
 
 ### Text-to-image
 

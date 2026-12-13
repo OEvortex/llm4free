@@ -261,7 +261,7 @@ variables; pass them explicitly:
 
 ```python
 from llm4free import Client
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 # One key applied to whichever auth-required provider is selected
 client = Client(api_key="gsk_...", drop_auth_providers=False)

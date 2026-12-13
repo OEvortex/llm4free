@@ -377,7 +377,7 @@ JSON string; parse it with `json.loads`.
 ### Native tool support (OpenRouter)
 
 ```python
-from llm4free.llm.Auth.openrouter import OpenRouter
+from llm4free.llm.Auth import OpenRouter
 
 ai = OpenRouter(api_key="sk-or-...")
 response = ai.chat.completions.create(
