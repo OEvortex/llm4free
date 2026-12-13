@@ -29,25 +29,6 @@ class _ChannelPatterns:
     upcoming = re.compile(r"gridVideoRenderer\":{\"videoId\":\"(.*?)\"")
 
 
-class _VideoPatterns:
-    video_id = re.compile(r"videoId\":\"(.*?)\"")
-    title = re.compile(r"title\":\"(.*?)\"")
-    duration = re.compile(r"approxDurationMs\":\"(.*?)\"")
-    upload_date = re.compile(r"uploadDate\":\"(.*?)\"")
-    author_id = re.compile(r"channelIds\":\[\"(.*?)\"")
-    description = re.compile(r"shortDescription\":\"(.*)\",\"isCrawlable")
-    tags = re.compile(r"<meta name=\"keywords\" content=\"(.*?)\">")
-    is_streamed = re.compile(r"simpleText\":\"Streamed live")
-    is_premiered = re.compile(r"dateText\":{\"simpleText\":\"Premiered")
-    views = re.compile(r"videoViewCountRenderer\":{\"viewCount\":{\"simpleText\":\"(.*?)\"")
-    likes = re.compile(
-        r"toggledText\":{\"accessibility\":{\"accessibilityData\":{\"label\":\"(.*?) "
-    )
-    thumbnail = re.compile(
-        r"playerMicroformatRenderer\":{\"thumbnail\":{\"thumbnails\":\[{\"url\":\"(.*?)\""
-    )
-
-
 class _PlaylistPatterns:
     name = re.compile(r"{\"title\":\"(.*?)\"")
     video_count = re.compile(r"stats\":\[{\"runs\":\[{\"text\":\"(.*?)\"")

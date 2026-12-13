@@ -1,5 +1,4 @@
 import base64
-import json
 import random
 import time
 from io import BytesIO
@@ -25,7 +24,7 @@ except ImportError:
     pass
 
 if TYPE_CHECKING:
-    from PIL import Image as PILImage  # type: ignore
+    pass  # type: ignore
 
 
 def _convert_image_format(img_bytes: bytes, target_format: str) -> bytes:

@@ -123,13 +123,6 @@ def is_venv() -> bool:
     )
 
 
-def get_env_name() -> str:
-    """Get the name of the current environment."""
-    if is_venv():
-        return os.path.basename(sys.prefix)
-    return "Global"
-
-
 def format_update_message(current: str, new: str, utype: str) -> str:
     """Format the update message with colors and style."""
     cmd = "pip install -U llm4free"
@@ -275,7 +268,6 @@ def check_for_updates(force: bool = False) -> Optional[str]:
 
 
 if __name__ == "__main__":
-    from litprinter import ic
     msg = check_for_updates(force=True)
     if msg:
         print(msg)

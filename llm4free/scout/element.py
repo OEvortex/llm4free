@@ -316,87 +316,6 @@ class Tag:
             List[Tag]: List of matching elements
         """
 
-        def _parse_simple_selector(simple_sel: str) -> dict[str, Any]:
-            """Parse a simple selector like 'p.class#id[attr=value]' into components."""
-            components: dict[str, Any] = {"tag": None, "id": None, "classes": [], "attrs": {}}
-
-            # Extract tag name (at the start)
-            tag_match = re.match(r"^([a-zA-Z][\w-]*)", simple_sel)
-            if tag_match:
-                components["tag"] = tag_match.group(1)
-                simple_sel = simple_sel[len(tag_match.group(1)) :]
-
-            # Extract ID
-            id_matches = re.findall(r"#([\w-]+)", simple_sel)
-            if id_matches:
-                components["id"] = id_matches[0]
-
-            # Extract classes
-            class_matches = re.findall(r"\.([\w-]+)", simple_sel)
-            components["classes"] = class_matches
-
-            # Extract attributes
-            attr_matches = re.findall(r"\[([^\]]+)\]", simple_sel)
-            for attr_expr in attr_matches:
-                if "=" in attr_expr:
-                    attr_name, attr_value = attr_expr.split("=", 1)
-                    if isinstance(components["attrs"], dict):
-                        components["attrs"][attr_name.strip()] = attr_value.strip("'\"")
-                else:
-                    if isinstance(components["attrs"], dict):
-                        components["attrs"][attr_expr.strip()] = None
-
-            return components
-
-        def _match_simple_selector(tag: "Tag", components: dict) -> bool:
-            """Check if a tag matches the parsed selector components."""
-            # Check tag name
-            if components["tag"] and tag.name != components["tag"]:
-                return False
-
-            # Check ID
-            if components["id"] and tag.get("id") != components["id"]:
-                return False
-
-            # Check classes
-            tag_classes = tag.get("class", "")
-            if isinstance(tag_classes, str):
-                tag_classes = tag_classes.split()
-            elif not isinstance(tag_classes, list):
-                tag_classes = [str(tag_classes)] if tag_classes else []
-
-            for cls in components["classes"]:
-                if cls not in tag_classes:
-                    return False
-
-            # Check attributes
-            for attr_name, attr_value in components["attrs"].items():
-                if attr_value is None:
-                    # Just check attribute exists
-                    if attr_name not in tag.attrs:
-                        return False
-                else:
-                    # Check attribute value
-                    if tag.get(attr_name) != attr_value:
-                        return False
-
-            return True
-
-        def _find_all_matching(element: "Tag", components: dict) -> List["Tag"]:
-            """Recursively find all elements matching the selector components."""
-            matches = []
-
-            # Check current element
-            if _match_simple_selector(element, components):
-                matches.append(element)
-
-            # Check children recursively
-            for child in element.contents:
-                if isinstance(child, Tag):
-                    matches.extend(_find_all_matching(child, components))
-
-            return matches
-
         # Handle combinators (descendant ' ' and child '>')
         if " > " in selector:
             # Child combinator
@@ -408,8 +327,8 @@ class Tag:
             return self._select_with_descendant_combinator(parts)
         else:
             # Simple selector
-            components = _parse_simple_selector(selector)
-            return _find_all_matching(self, components)
+            components = self._parse_selector_components(selector)
+            return self._find_all_matching_in_tree(self, components)
 
     def _select_with_descendant_combinator(self, parts: List[str]) -> List["Tag"]:
         """Handle descendant combinator (space)."""

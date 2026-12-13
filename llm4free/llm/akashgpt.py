@@ -1,9 +1,8 @@
 import threading
 import json
 import time
-import threading
 import uuid
-from typing import Any, Dict, Generator, List, Literal, Optional, Union, overload
+from typing import Any, Dict, List, Optional
 
 from llm4free.browser_requests.cdp import CDPSession
 from llm4free.llm.base import (
@@ -21,6 +20,7 @@ from llm4free.llm.utils import (
     CompletionUsage,
     count_tokens,
     format_prompt,
+    wait_for_page,
 )
 
 AVAILABLE_MODELS = [
@@ -29,31 +29,6 @@ AVAILABLE_MODELS = [
 ]
 
 
-async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
-    """Wait for a page-side condition using a single evaluate_js call.
-
-    The browser waits (requestAnimationFrame loop), not the client — no
-    ``asyncio.sleep()`` on the Python side. Returns True when the condition
-    becomes true, False on timeout.
-    """
-    deadline_ms = int(timeout * 1000)
-    js = (
-        "(() => {"
-        "return new Promise(resolve => {"
-        "const start = Date.now();"
-        "const check = () => {"
-        "try { if (" + js_condition + ") resolve(true); } catch {}"
-        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
-        "else requestAnimationFrame(check);"
-        "};"
-        "check();"
-        "});"
-        "})()"
-    )
-    try:
-        return await session.evaluate_js(js)
-    except Exception:
-        return False
 
 
 # Persistent browser session (reused across turns).

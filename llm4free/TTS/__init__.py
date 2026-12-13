@@ -2,10 +2,7 @@
 # Static imports for all TTS (Text-to-Speech) provider modules
 
 # Base classes
-from llm4free.TTS.base import (
-    AsyncBaseTTSProvider,
-    BaseTTSProvider,
-)
+from llm4free.TTS.base import BaseTTSProvider
 
 # Provider implementations
 from llm4free.TTS.deepgram import DeepgramTTS
@@ -30,7 +27,6 @@ from llm4free.TTS.xlnk import XLNKTTS
 __all__ = [
     # Base classes
     "BaseTTSProvider",
-    "AsyncBaseTTSProvider",
     # Utilities
     "SentenceTokenizer",
     # Providers

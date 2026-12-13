@@ -26,7 +26,6 @@ across concurrent sessions to keep RAM flat.
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import asyncio
 import threading
@@ -36,7 +35,6 @@ from typing import Any, Dict, List, Optional
 from .backends import create_backend, resolve_engine
 from .backends.agentbrowser import (
     AgentBrowserBackend,
-    _encode_js,
     encode_js,  # noqa: F401 - public alias
     find_agent_browser,
     stealth_plugin_env,
@@ -344,8 +342,3 @@ __all__ = [
 import subprocess  # noqa: E402,F401  (test patching surface)
 
 
-# Ensure get_cookies is available as a method (alias) if missing in some contexts
-if not hasattr(SyncCDPSession, 'get_cookies'):
-    SyncCDPSession.get_cookies = SyncCDPSession.get_cookies if hasattr(SyncCDPSession, 'get_cookies') else lambda self: self._run(self._async.get_cookies())
-if not hasattr(CDPSession, 'get_cookies'):
-    CDPSession.get_cookies = lambda self: __import__('asyncio').get_event_loop().run_until_complete(self._async.get_cookies()) if False else None

@@ -138,14 +138,6 @@ async def main():
 asyncio.run(main())
 ```
 
-### Command-line interface
-
-> [!WARNING]
-> The module CLI at `python -m llm4free.Extra.tempmail.cli` is currently
-> non-functional: it imports the removed `llm4free.swiftcli` module. The
-> import is wrapped in a no-op fallback, so commands exit silently. Use the
-> Python API above instead until the CLI is ported.
-
 ## 📚 API Reference
 
 ### Base classes (`llm4free.Extra.tempmail.base`)

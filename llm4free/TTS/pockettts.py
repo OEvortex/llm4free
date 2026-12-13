@@ -404,7 +404,6 @@ class PocketTTS(KyutaiTTS):
 
 
 if __name__ == "__main__":
-    import os
 
     tts = PocketTTS()
     try:

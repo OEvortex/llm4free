@@ -50,8 +50,6 @@ class AwesomePrompts:
         self._cache_lock = threading.RLock()
         self._file_lock = threading.Lock()
         self._max_workers = max_workers
-
-        self._max_workers = max_workers
         self.timeout = timeout
         try:
             self.session = Session(timeout=timeout, impersonate=impersonate)

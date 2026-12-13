@@ -540,9 +540,6 @@ def _build_parser():
     # version
     sub.add_parser("version", help="Show the version of llm4free.")
 
-    def add_common(sp, extra=()):
-        pass
-
     # text
     p_text = sub.add_parser("text", help="Perform a text search.")
     p_text.add_argument("--keywords", "-k", required=True, help="Search keywords")

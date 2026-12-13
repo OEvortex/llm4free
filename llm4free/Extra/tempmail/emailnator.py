@@ -5,7 +5,7 @@ Synchronous provider for Emailnator.com
 
 from json import loads
 from time import sleep
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from llm4free.browser_requests._http.compat import Session
 

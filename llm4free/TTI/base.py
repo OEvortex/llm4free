@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, List, Optional, Union, cast
+from typing import Any, List, Optional
 
 from .utils import ImageResponse
 
@@ -44,72 +44,6 @@ class BaseImages(ABC):
             ImageResponse: The generated images.
         """
         raise NotImplementedError
-
-
-# class ProxyAutoMeta(ABCMeta):
-#     """Metaclass providing seamless proxy injection for providers."""
-
-#     def __call__(cls, *args, **kwargs):
-#         # Determine if automatic proxying should be disabled
-#         disable_auto_proxy = kwargs.get('disable_auto_proxy', False) or getattr(cls, 'DISABLE_AUTO_PROXY', False)
-
-#         # Proxies may be supplied explicitly
-#         proxies = kwargs.get('proxies', None)
-
-#         # Otherwise try to fetch one automatically
-#         if proxies is None and not disable_auto_proxy:
-#             try:
-#                 proxies = {"http": get_auto_proxy(), "https": get_auto_proxy()}
-#             except Exception as e:
-#                 print(f"Failed to fetch auto-proxy: {e}")
-#                 proxies = {}
-#         elif proxies is None:
-#             proxies = {}
-
-#         # No global monkeypatching, just set proxies on the instance
-#         instance = super().__call__(*args, **kwargs)
-#         instance.proxies = proxies
-
-#         # If proxies are set, patch any existing session-like attributes
-#         if proxies:
-#             for attr in dir(instance):
-#                 obj = getattr(instance, attr)
-#                 if isinstance(obj, requests.Session):
-#                     obj.proxies.update(proxies)
-#                 if CurlSession and isinstance(obj, CurlSession):
-#                     try:
-#                         obj.proxies.update(proxies)
-#                     except (ValueError, KeyError, AttributeError):
-#                         print("Failed to update proxies for CurlSession due to an expected error.")
-#                 if CurlAsyncSession and isinstance(obj, CurlAsyncSession):
-#                     try:
-#                         obj.proxies.update(proxies)
-#                     except (ValueError, KeyError, AttributeError):
-#                         print("Failed to update proxies for CurlAsyncSession due to an expected error.")
-
-#         # Helper for backward compatibility
-#         def get_proxied_session():
-#             s = requests.Session()
-#             s.proxies.update(proxies)
-#             return s
-
-#         instance.get_proxied_session = get_proxied_session
-
-#         def get_proxied_curl_session(impersonate="chrome120", **kw):
-#             if CurlSession:
-#                 return CurlSession(proxies=proxies, impersonate=impersonate, **kw)
-#             raise ImportError("curl_cffi is not installed")
-
-#         instance.get_proxied_curl_session = get_proxied_curl_session
-
-#         def get_proxied_curl_async_session(impersonate="chrome120", **kw):
-#             if CurlAsyncSession:
-#                 return CurlAsyncSession(proxies=proxies, impersonate=impersonate, **kw)
-#             raise ImportError("curl_cffi is not installed")
-
-#         instance.get_proxied_curl_async_session = get_proxied_curl_async_session
-
-#         return instance
 
 
 class TTICompatibleProvider(ABC):

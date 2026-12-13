@@ -163,8 +163,7 @@ class SyncStdTransport:
                 if timeout.read is not None:
                     sock.settimeout(timeout.read)
                 self._write(request, sock, absolute_form)
-                reused = True
-            except (BrokenPipeError, ConnectionResetError, OSError) as ex:
+            except (BrokenPipeError, ConnectionResetError, OSError):
                 # Socket was stale; the peer never received our request, so
                 # reconnecting is safe for any method.
                 _safe_close(sock)
@@ -176,12 +175,10 @@ class SyncStdTransport:
                 except (BrokenPipeError, ConnectionResetError, OSError) as ex2:
                     _safe_close(sock)
                     raise ConnectError(f"Failed sending request: {ex2}") from ex2
-                reused = False
         else:
             sock, reader, absolute_form = self._connect(
                 request, timeout=timeout, verify=verify, cert=cert, proxy=proxy
             )
-            reused = False
             try:
                 self._write(request, sock, absolute_form)
             except (BrokenPipeError, ConnectionResetError, OSError) as ex:

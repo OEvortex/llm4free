@@ -258,7 +258,7 @@ Python 3.10+.
 
 ## 📄 License
 
-Apache License 2.0 — see the repository `LICENSE` file.
+LLM4Free License (Apache-2.0 with additional attribution and API-usage terms) — see the repository `LICENSE.md` file.
 
 ---
 

@@ -1,10 +1,8 @@
-from llm4free.models import model
 import json
 import random
-import re
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional, Union, cast
+from typing import Any, Dict, Generator, List, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
 
@@ -350,22 +348,6 @@ class Gemini(OpenAICompatibleProvider):
 
 
 if __name__ == "__main__":
-    # print("-" * 80)
-    # print(f"{'Model':<50} {'Status':<10} {'Response'}")
-    # print("-" * 80)
-
-    # for model in Gemini.AVAILABLE_MODELS:
-    #     try:
-    #         client = Gemini(timeout=300)
-    #         response = client.chat.completions.create(
-    #             model=model,
-    #             messages=[{"role": "user", "content": "Say 'Hello' in one word"}],
-    #             stream=False,
-    #         )
-    #         content = response.choices[0].message.content or ""
-    #         print(f"{model:<50} {'OK':<10} {content[:30]}")
-    #     except Exception as e:
-    #         print(f"{model:<50} {'FAIL':<10} {type(e).__name__}: {e}")
 
     client = Gemini(timeout=300)
     response = client.chat.completions.create(

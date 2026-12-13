@@ -5,7 +5,7 @@ Request processing utilities for the LLM4Free API.
 import json
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 from fastapi.responses import StreamingResponse
 from litprinter import ic
@@ -22,18 +22,7 @@ from llm4free.llm.utils import (
 from .config import AppConfig
 from .exceptions import APIError, clean_text
 from .request_models import (
-    AnthropicImageBlock,
-    AnthropicMessage,
     AnthropicMessagesRequest,
-    AnthropicMessagesResponse,
-    AnthropicTextBlock,
-    AnthropicTextResponseBlock,
-    AnthropicToolChoice,
-    AnthropicToolDefinition,
-    AnthropicToolResultBlock,
-    AnthropicToolUseBlock,
-    AnthropicToolUseResponseBlock,
-    AnthropicUsage,
     ChatCompletionRequest,
     Message,
 )
@@ -540,22 +529,6 @@ async def handle_non_streaming_response(
 # ============================================================================
 # Anthropic API Conversion Functions
 # ============================================================================
-
-
-def extract_system_from_messages(messages: List[Dict[str, Any]]) -> Optional[str]:
-    """Extract system message content from OpenAI-style messages array."""
-    for msg in messages:
-        if msg.get("role") == "system":
-            content = msg.get("content", "")
-            if isinstance(content, str):
-                return content
-            elif isinstance(content, list):
-                text_parts = []
-                for part in content:
-                    if isinstance(part, dict) and part.get("type") == "text":
-                        text_parts.append(part.get("text", ""))
-                return "".join(text_parts)
-    return None
 
 
 def convert_anthropic_to_openai(anthropic_request: AnthropicMessagesRequest) -> Dict[str, Any]:

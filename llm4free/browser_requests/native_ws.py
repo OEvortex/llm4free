@@ -173,7 +173,6 @@ class WsConnection:
         deadline = time.monotonic() + timeout
         fragments: list = []
         while True:
-            remaining = max(0.001, deadline - time.monotonic())
             fin, opcode, payload = await self._read_frame(deadline)
             if opcode == _OP_TEXT:
                 fragments.append(payload)

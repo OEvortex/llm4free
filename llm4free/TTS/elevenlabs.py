@@ -5,7 +5,7 @@ import os
 import pathlib
 import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Optional, Union, cast
+from typing import Any, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
 from litprinter import ic

@@ -34,7 +34,6 @@ from .exceptions import (
     TooManyRedirects,
 )
 from .models import Cookies, Headers, Response
-from .transport.base import ProxyInfo
 
 
 def _first_proxy(proxies: Any, proxy: Any) -> str | None:

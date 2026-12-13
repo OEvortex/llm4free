@@ -15,8 +15,7 @@ from llm4free.browser_requests._http import compat as requests
 from llm4free.AIbase import SimpleModelList
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
-from llm4free.TTI.image_hosting import upload_image_with_fallback
-from llm4free.TTI.utils import ImageData, ImageResponse
+from llm4free.TTI.utils import ImageData, ImageResponse, load_cookies_file
 
 
 class Images(BaseImages):
@@ -299,56 +298,8 @@ class BingImageAI(TTICompatibleProvider):
         self.images = Images(self)
 
     def _load_cookies(self, cookies_file: str) -> None:
-        """Load cookies from a JSON file.
-
-        Args:
-            cookies_file: Path to cookies.json file
-
-        Raises:
-            FileNotFoundError: If cookies file doesn't exist
-            json.JSONDecodeError: If cookies file is invalid JSON
-        """
-        import os
-
-        if not os.path.exists(cookies_file):
-            raise FileNotFoundError(
-                f"Cookies file not found: {cookies_file}. "
-                "Please export your Bing cookies to a cookies.json file. "
-                "You can export cookies from your browser's developer tools."
-            )
-
-        try:
-            with open(cookies_file, "r", encoding="utf-8") as f:
-                cookies_data = json.load(f)
-
-            # Support both Netscape format and simple JSON format
-            if isinstance(cookies_data, list):
-                # Netscape cookie format (list of cookie objects)
-                for cookie in cookies_data:
-                    if cookie.get("name") and cookie.get("value"):
-                        try:
-                            self.session.cookies.set(
-                                cookie["name"],
-                                cookie["value"],
-                            )
-                        except Exception:
-                            pass
-            elif isinstance(cookies_data, dict):
-                # Simple JSON format (dict of cookie_name: cookie_value)
-                for name, value in cookies_data.items():
-                    try:
-                        self.session.cookies.set(name, value)
-                    except Exception:
-                        pass
-            else:
-                raise ValueError(
-                    "Invalid cookies format. Expected a list (Netscape format) "
-                    "or dict (simple format)."
-                )
-        except json.JSONDecodeError as e:
-            raise json.JSONDecodeError(
-                f"Invalid JSON in cookies file: {cookies_file}", e.doc, e.pos
-            )
+        """Load cookies from a JSON file into the provider session."""
+        load_cookies_file(cookies_file, self.session, "Bing")
 
     @property
     def models(self) -> SimpleModelList:

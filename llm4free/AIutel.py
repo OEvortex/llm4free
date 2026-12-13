@@ -5,7 +5,7 @@ import inspect
 import time
 
 # --- Utility Decorators ---
-from typing import Callable, Optional
+from typing import Callable
 
 from .prompt_manager import AwesomePrompts  # noqa: E402,F401
 from .sanitize import *  # noqa: E402, F401, F403

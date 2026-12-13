@@ -1,7 +1,6 @@
 import inspect
 import json
 import re
-import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from functools import wraps
@@ -36,10 +35,6 @@ class SearchResponse:
 
     def __repr__(self):
         return self.text
-
-
-class AIProviderError(Exception):
-    pass
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -584,20 +579,6 @@ class TTSProvider(ABC):
         with open(audio_file, "rb") as f:
             while chunk := f.read(chunk_size):
                 yield chunk
-
-
-class STTProvider(ABC):
-    """Abstract base class for Speech-to-Text providers."""
-
-    @abstractmethod
-    def transcribe(self, audio_path: Union[str, Path], **kwargs: Any) -> Dict[str, Any]:
-        """Transcribe audio file to text."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def transcribe_from_url(self, audio_url: str, **kwargs: Any) -> Dict[str, Any]:
-        """Transcribe audio from URL to text."""
-        raise NotImplementedError
 
 
 class AISearch(ABC):

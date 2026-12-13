@@ -18,7 +18,7 @@
   <a href="https://github.com/OEvortex/llm4free/stargazers"><img src="https://img.shields.io/github/stars/OEvortex/llm4free?style=flat-square" alt="GitHub Stars"></a>
   <a href="https://github.com/OEvortex/llm4free/network/members"><img src="https://img.shields.io/github/forks/OEvortex/llm4free?style=flat-square" alt="GitHub Forks"></a>
   <a href="#"><img src="https://img.shields.io/pypi/pyversions/llm4free?style=flat-square&logo=python" alt="Python Version"></a>
-  <a href="https://github.com/OEvortex/llm4free/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/OEvortex/llm4free/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/license-LLM4Free-blue?style=flat-square" alt="License"></a>
   <a href="https://deepwiki.com/OEvortex/llm4free"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
 
@@ -654,7 +654,7 @@ Please verify that any new backend complies with the target service's terms of u
 
 ## License and legal
 
-Released under **Apache-2.0**. See [LICENSE.md](LICENSE.md).
+Released under the **LLM4Free License** (Apache-2.0 with additional attribution and API-usage terms). See [LICENSE.md](LICENSE.md).
 
 - [LEGAL_NOTICE.md](LEGAL_NOTICE.md) — affiliation, liability, third-party services, and user responsibilities
 - [CHANGELOG.md](CHANGELOG.md) — release history

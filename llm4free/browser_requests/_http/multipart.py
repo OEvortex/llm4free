@@ -45,7 +45,6 @@ def _read_part_data(data: Any) -> tuple[bytes, str | None, str | None]:
 
     if isinstance(payload, str):
         body = payload.encode("utf-8")
-        filename = filename or os.path.basename(payload) if False else filename
     elif isinstance(payload, (bytes, bytearray)):
         body = bytes(payload)
     elif hasattr(payload, "read"):

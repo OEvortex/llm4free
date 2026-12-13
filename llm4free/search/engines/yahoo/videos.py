@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from ...results import VideosResult
@@ -224,42 +224,15 @@ class YahooVideos(YahooSearchEngine[VideosResult]):
         Returns:
             List of VideoResult objects
         """
-        results = []
-        current_page = page
-        max_pages = kwargs.get("max_pages", 5)
-
-        while current_page <= max_pages:
-            payload = self.build_payload(
-                query=query,
-                region=region,
-                safesearch=safesearch,
-                timelimit=timelimit,
-                page=current_page,
-                **kwargs,
-            )
-
-            html_text = self.request(self.search_method, self.search_url, params=payload)
-            if not html_text:
-                break
-
-            html_text = self.pre_process_html(html_text)
-            page_results = self.extract_results(html_text)
-
-            if not page_results:
-                break
-
-            results.extend(page_results)
-
-            if max_results and len(results) >= max_results:
-                break
-
-            current_page += 1
-
-        results = self.post_extract_results(results)
-
-        if max_results:
-            results = results[:max_results]
-
+        results = self.search_pages(
+            query=query,
+            region=region,
+            safesearch=safesearch,
+            timelimit=timelimit,
+            page=page,
+            max_results=max_results,
+            **kwargs,
+        )
         return results if results else None
 
     def run(

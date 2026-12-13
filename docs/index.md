@@ -206,6 +206,6 @@ LLM4Free supports **40+ AI providers** plus multiple search engines and media mo
 
 ## License
 
-LLM4Free is released under the **Apache-2.0 License**.
+LLM4Free is released under the **LLM4Free License** — Apache-2.0 with additional attribution and API-usage terms. See [LICENSE.md](https://github.com/OEvortex/llm4free/blob/main/LICENSE.md).
 
 *GitHub · PyPI · Telegram*

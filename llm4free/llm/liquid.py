@@ -6,7 +6,7 @@ Uses the site's internal chat API with browser session cookies.
 import json
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 from llm4free.browser_requests._http import compat as requests
 

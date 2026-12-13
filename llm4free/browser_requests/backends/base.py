@@ -8,7 +8,7 @@ behind one async interface used by :class:`...browser_requests.cdp.CDPSession`
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 
 class BaseBackend(ABC):

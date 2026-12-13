@@ -18,8 +18,7 @@ from litprinter import ic
 import asyncio
 import itertools
 import json
-import time
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from .native_ws import WsConnection, WebSocketError
 
@@ -41,28 +40,6 @@ class CDPError(Exception):
         super().__init__(message)
         self.method = method
         self.code = code
-
-
-def discover_ws_path(host: str, port: int, timeout: float = 3.0) -> Optional[str]:
-    """Read ``/json/version`` and return the WS path of the browser socket.
-
-    Chrome exposes the browser-level socket under
-    ``/devtools/browser/<uid>``, whereas lightpanda serves it at ``/``.
-    """
-    import urllib.request
-
-    try:
-        with urllib.request.urlopen(
-            f"http://{host}:{port}/json/version", timeout=timeout
-        ) as resp:
-            info = json.loads(resp.read())
-        url = info.get("webSocketDebuggerUrl", "")
-        urlparse = url.split("://", 1)[-1] if url else ""
-        if urlparse and "/" in urlparse:
-            return "/" + urlparse.split("/", 1)[1]
-    except Exception:
-        pass
-    return None
 
 
 class CDPClient:

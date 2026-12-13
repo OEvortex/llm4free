@@ -6,9 +6,7 @@ multilingual speech-to-text transcription service hosted on Hugging Face Spaces.
 """
 
 import json
-import time
-from pathlib import Path
-from typing import Any, BinaryIO, Generator, List, Optional, Union, cast
+from typing import Any, BinaryIO, Generator, List, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
 
@@ -43,63 +41,6 @@ SUPPORTED_LANGUAGES = [
 
 class CohereTranscriptions(BaseSTTTranscriptions):
     """Cohere transcriptions interface."""
-
-    def create(
-        self,
-        *,
-        model: str,
-        file: Union[BinaryIO, str, Path],
-        language: Optional[str] = None,
-        prompt: Optional[str] = None,
-        response_format: str = "json",
-        temperature: Optional[float] = None,
-        timestamp_granularities: Optional[List[str]] = None,
-        stream: bool = False,
-        timeout: Optional[int] = None,
-        proxies: Optional[dict] = None,
-        **kwargs: Any,
-    ) -> Union[TranscriptionResponse, Generator[str, None, None]]:
-        """Create a transcription using Cohere API."""
-        # Always use file as file-like object
-        if isinstance(file, (str, Path)):
-            audio_file: BinaryIO = open(str(file), "rb")
-            close_file = True
-        else:
-            audio_file = file
-            close_file = False
-        try:
-            if stream:
-                return self._create_stream(
-                    audio_file=audio_file,
-                    model=model,
-                    language=language,
-                    prompt=prompt,
-                    response_format=response_format,
-                    temperature=temperature,
-                    timestamp_granularities=timestamp_granularities,
-                    timeout=timeout,
-                    proxies=proxies,
-                    **kwargs,
-                )
-            else:
-                result: TranscriptionResponse = self._create_non_stream(
-                    audio_file=audio_file,
-                    model=model,
-                    language=language,
-                    prompt=prompt,
-                    response_format=response_format,
-                    temperature=temperature,
-                    timestamp_granularities=timestamp_granularities,
-                    timeout=timeout,
-                    proxies=proxies,
-                    **kwargs,
-                )
-                return result
-        finally:
-            if close_file:
-                audio_file.close()
-        # This should never be reached, but satisfies type checker
-        raise RuntimeError("Unexpected code path")
 
     def _upload_file(
         self,

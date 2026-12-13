@@ -4,7 +4,7 @@ Based on temp-mail.io API
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import aiohttp
 
@@ -19,29 +19,6 @@ class DomainModel:
     type: str
     forward_available: str
     forward_max_seconds: str
-
-
-@dataclass
-class CreateEmailResponseModel:
-    """Response model for email creation in TempMail.io API"""
-
-    email: str
-    token: str
-
-
-@dataclass
-class MessageResponseModel:
-    """Message model for TempMail.io API"""
-
-    attachments: Optional[List[Any]]
-    body_html: Optional[str]
-    body_text: Optional[str]
-    cc: Optional[str]
-    created_at: str
-    email_from: Optional[str]
-    id: str
-    subject: Optional[str]
-    email_to: Optional[str]
 
 
 class TempMailIOAsync(AsyncTempMailProvider):
@@ -270,21 +247,6 @@ class TempMailIO(TempMailProvider):
             return messages
         except Exception:
             return []
-
-    def check_new_messages(self) -> List[Dict]:
-        """Check for new messages and return only the new ones"""
-        messages = self.get_messages()
-        if not messages:
-            return []
-
-        if len(messages) > self.messages_count:
-            new_msg_count = len(messages) - self.messages_count
-            new_messages = messages[:new_msg_count]
-            self.messages_count = len(messages)
-            return new_messages
-
-        self.messages_count = len(messages)
-        return []
 
     def delete_account(self) -> bool:
         """Delete the current temporary email account"""

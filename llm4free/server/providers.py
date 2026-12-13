@@ -4,7 +4,7 @@ Provider management and initialization for the LLM4Free API.
 
 import inspect
 import sys
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Tuple
 
 from litprinter import ic
 from starlette.status import HTTP_404_NOT_FOUND, HTTP_500_INTERNAL_SERVER_ERROR
@@ -57,7 +57,7 @@ def initialize_provider_map() -> None:
         # Ensure llm is loaded in sys.modules
         importlib.import_module("llm4free.llm")
         module = sys.modules["llm4free.llm"]
-        from llm4free.llm.base import OpenAICompatibleProvider, SimpleModelList
+        from llm4free.llm.base import OpenAICompatibleProvider
 
         provider_count = 0
         model_count = 0
@@ -294,48 +294,33 @@ def resolve_tti_provider_and_model(model_identifier: str) -> Tuple[Any, str]:
     return provider_class, model_name
 
 
-def get_provider_instance(provider_class: Any):
-    """Return a cached instance of the provider, creating it if necessary."""
+def _get_cached_provider(cache: Dict[str, Any], provider_class: Any) -> Any:
+    """Return a cached provider instance, creating it on first use."""
     key = provider_class.__name__
-    instance = provider_instances.get(key)
+    instance = cache.get(key)
     if instance is None:
         try:
             instance = provider_class()
         except TypeError as e:
-            # Handle abstract class instantiation error
             if "abstract class" in str(e):
-                from .exceptions import APIError
-
                 raise APIError(
-                    f"Provider misconfiguration: Cannot instantiate abstract class '{provider_class.__name__}'. Please check the provider implementation.",
+                    f"Provider misconfiguration: Cannot instantiate abstract class '{key}'. Please check the provider implementation.",
                     HTTP_500_INTERNAL_SERVER_ERROR,
                     "provider_error",
                 )
             raise
-        provider_instances[key] = instance
+        cache[key] = instance
     return instance
+
+
+def get_provider_instance(provider_class: Any):
+    """Return a cached instance of the chat provider."""
+    return _get_cached_provider(provider_instances, provider_class)
 
 
 def get_tti_provider_instance(provider_class: Any):
-    """Return a cached instance of the TTI provider, creating it if needed."""
-    key = provider_class.__name__
-    instance = tti_provider_instances.get(key)
-    if instance is None:
-        try:
-            instance = provider_class()
-        except TypeError as e:
-            # Handle abstract class instantiation error
-            if "abstract class" in str(e):
-                from .exceptions import APIError
-
-                raise APIError(
-                    f"Provider misconfiguration: Cannot instantiate abstract class '{provider_class.__name__}'. Please check the provider implementation.",
-                    HTTP_500_INTERNAL_SERVER_ERROR,
-                    "provider_error",
-                )
-            raise
-        tti_provider_instances[key] = instance
-    return instance
+    """Return a cached instance of the TTI provider."""
+    return _get_cached_provider(tti_provider_instances, provider_class)
 
 
 def resolve_tts_provider_and_model(model_identifier: str) -> Tuple[Any, str]:
@@ -391,21 +376,5 @@ def resolve_tts_provider_and_model(model_identifier: str) -> Tuple[Any, str]:
 
 
 def get_tts_provider_instance(provider_class: Any):
-    """Return a cached instance of the TTS provider, creating it if needed."""
-    key = provider_class.__name__
-    instance = tts_provider_instances.get(key)
-    if instance is None:
-        try:
-            instance = provider_class()
-        except TypeError as e:
-            if "abstract class" in str(e):
-                from .exceptions import APIError
-
-                raise APIError(
-                    f"Provider misconfiguration: Cannot instantiate abstract class '{provider_class.__name__}'. Please check the provider implementation.",
-                    HTTP_500_INTERNAL_SERVER_ERROR,
-                    "provider_error",
-                )
-            raise
-        tts_provider_instances[key] = instance
-    return instance
+    """Return a cached instance of the TTS provider."""
+    return _get_cached_provider(tts_provider_instances, provider_class)

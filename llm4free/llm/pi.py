@@ -93,7 +93,6 @@ from typing import (
     List,
     Optional,
     Tuple,
-    Union,
 )
 
 from litprinter import ic
@@ -115,6 +114,7 @@ from llm4free.llm.utils import (
     CompletionUsage,
     count_tokens,
     format_prompt,
+    wait_for_page,
 )
 
 
@@ -136,31 +136,6 @@ MARK_DONE = "PI_DONE:"  # stream finished
 _PI_TALK_URL = "https://pi.ai/talk"
 
 
-async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
-    """Wait for a page-side condition using a single evaluate_js call.
-
-    The browser waits (requestAnimationFrame loop), not the client — no
-    ``asyncio.sleep()`` on the Python side. Returns True when the condition
-    becomes true, False on timeout.
-    """
-    deadline_ms = int(timeout * 1000)
-    js = (
-        "(() => {"
-        "return new Promise(resolve => {"
-        "const start = Date.now();"
-        "const check = () => {"
-        "try { if (" + js_condition + ") resolve(true); } catch {}"
-        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
-        "else requestAnimationFrame(check);"
-        "};"
-        "check();"
-        "});"
-        "})()"
-    )
-    try:
-        return await session.evaluate_js(js)
-    except Exception:
-        return False
 
 
 _CONSOLE_SETUP_JS = r"""
@@ -322,10 +297,6 @@ def _approx_tokens(text: str) -> int:
 
 def _encode_text_b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
-
-
-def _encode_json_b64(obj: Any) -> str:
-    return _encode_text_b64(json.dumps(obj))
 
 
 # ──────────────────────────────────────────────────────────────────────

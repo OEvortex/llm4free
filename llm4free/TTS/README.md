@@ -174,23 +174,16 @@ Unsupported models, voices, or formats raise `ValueError` from the `validate_*` 
 
 ## ⏱️ Async support
 
-`llm4free.TTS` exports `AsyncBaseTTSProvider`, an abstract async counterpart with `create_speech`, `save_audio`, `stream_audio`, and `tts` coroutines. **There are no concrete async providers in the package yet**; subclass `AsyncBaseTTSProvider` and implement `async def tts(...)` if you need one.
+Every TTS provider is synchronous (`create_speech`, `stream_audio`, `tts`). Run them off the event loop with `asyncio.to_thread` and wrap the result in an async function:
 
 ```python
-from llm4free.TTS import AsyncBaseTTSProvider
+import asyncio
+from llm4free.TTS import ElevenlabsTTS
 
-class MyAsyncTTS(AsyncBaseTTSProvider):
-    default_model = "gpt-4o-mini-tts"
-    default_voice = "coral"
-    default_format = "mp3"
-    SUPPORTED_MODELS = ["gpt-4o-mini-tts"]
-    SUPPORTED_VOICES = ["coral"]
-    SUPPORTED_FORMATS = ["mp3"]
-
-    async def tts(self, text, **kwargs):
-        raise NotImplementedError
+async def speak(text: str) -> str:
+    return await asyncio.to_thread(ElevenlabsTTS().create_speech, input_text=text)
 ```
 
 ## 📄 License
 
-Part of the LLM4Free project — Apache-2.0.
+Part of the LLM4Free project — LLM4Free License (Apache-2.0 with additional terms). See the repository `LICENSE.md`.

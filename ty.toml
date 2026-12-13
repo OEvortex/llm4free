@@ -1,6 +1,5 @@
 [src]
 exclude = [
-    "llm4free/Provider/UNFINISHED/**",
     "tests/**"
 ]
 

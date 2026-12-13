@@ -417,16 +417,3 @@ class AnthropicUsage(BaseModel):
 
     input_tokens: int
     output_tokens: int
-
-
-class AnthropicMessagesResponse(BaseModel):
-    """Response model for Anthropic Messages API."""
-
-    id: str
-    type: Literal["message"] = "message"
-    role: Literal["assistant"] = "assistant"
-    content: List[Union[AnthropicTextResponseBlock, AnthropicToolUseResponseBlock]]
-    model: str
-    stop_reason: Optional[Literal["end_turn", "max_tokens", "stop_sequence", "tool_use"]] = None
-    stop_sequence: Optional[str] = None
-    usage: AnthropicUsage

@@ -1,6 +1,6 @@
 import base64
 import re
-from typing import Any, List, Optional
+from typing import List, Optional
 
 from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.browser_requests._http import compat as requests

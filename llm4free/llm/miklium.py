@@ -1,7 +1,6 @@
-import json
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional
+from typing import Any, Dict, List, Optional
 
 from llm4free.browser_requests._http.compat import Session
 
@@ -14,7 +13,6 @@ from llm4free.llm.base import (
 )
 from llm4free.llm.utils import (
     ChatCompletion,
-    ChatCompletionChunk,
     ChatCompletionMessage,
     Choice,
     CompletionUsage,

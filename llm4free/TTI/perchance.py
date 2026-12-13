@@ -2,7 +2,7 @@ import base64
 import random
 import re
 import time
-from typing import Any, Optional
+from typing import Optional
 
 from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.browser_requests._http import compat as requests

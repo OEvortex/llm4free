@@ -13,7 +13,6 @@ import asyncio
 import base64
 import json
 import os
-import random
 import shutil
 import subprocess
 from typing import Any, Dict, List, Optional
@@ -184,7 +183,6 @@ class AgentBrowserBackend(BaseBackend):
         self.launch_stealth_chrome = launch_stealth_chrome
         self.connect_timeout = connect_timeout
         self._started = False
-        self._connected = False
         self.network_requests: List[dict] = []
         self.network_responses: List[dict] = []
         self._console_buffer: List[str] = []
@@ -242,7 +240,6 @@ class AgentBrowserBackend(BaseBackend):
                 )
             except RuntimeError:
                 pass  # maybe already connected
-            self._connected = True
             self._started = True
             return
         if self.launch_stealth_chrome:
@@ -397,7 +394,6 @@ class AgentBrowserBackend(BaseBackend):
         except RuntimeError as e:
             ic(f"agent-browser close failed: {e}")
         self._started = False
-        self._connected = False
 
 
 def _cli_alive(host: str, port: int) -> bool:

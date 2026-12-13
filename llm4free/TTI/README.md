@@ -223,4 +223,4 @@ See `base.py` and `utils.py` for the contracts.
 
 ## 📄 License
 
-Part of the LLM4Free project — Apache-2.0.
+Part of the LLM4Free project — LLM4Free License (Apache-2.0 with additional terms). See the repository `LICENSE.md`.

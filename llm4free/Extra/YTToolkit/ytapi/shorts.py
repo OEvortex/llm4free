@@ -2,7 +2,7 @@
 
 import re
 from llm4free import LitAgent
-from typing import List, Optional
+from typing import List
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 

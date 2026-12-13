@@ -8,7 +8,7 @@ import json
 import pathlib
 import tempfile
 import time
-from typing import Any, Generator, List, Optional, Union, cast
+from typing import Any, Optional, cast
 
 from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.browser_requests._http import compat as requests

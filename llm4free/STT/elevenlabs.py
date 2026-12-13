@@ -5,8 +5,7 @@ This module provides an OpenAI Whisper API-compatible interface for ElevenLabs
 speech-to-text transcription service.
 """
 
-from pathlib import Path
-from typing import Any, BinaryIO, Generator, List, Optional, Union, cast
+from typing import Any, BinaryIO, Generator, List, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
 
@@ -23,61 +22,6 @@ from llm4free.STT.base import (
 
 class ElevenLabsTranscriptions(BaseSTTTranscriptions):
     """ElevenLabs transcriptions interface."""
-
-    def create(
-        self,
-        *,
-        model: str,
-        file: Union[BinaryIO, str, Path],
-        language: Optional[str] = None,
-        prompt: Optional[str] = None,
-        response_format: str = "json",
-        temperature: Optional[float] = None,
-        timestamp_granularities: Optional[List[str]] = None,
-        stream: bool = False,
-        timeout: Optional[int] = None,
-        proxies: Optional[dict] = None,
-        **kwargs: Any,
-    ) -> Union[TranscriptionResponse, Generator[str, None, None]]:
-        """Create a transcription using ElevenLabs API."""
-        # Always use file as file-like object
-        if isinstance(file, (str, Path)):
-            audio_file = open(str(file), "rb")
-            close_file = True
-        else:
-            audio_file = file
-            close_file = False
-        try:
-            if stream:
-                return self._create_stream(
-                    audio_file=audio_file,
-                    model=model,
-                    language=language,
-                    prompt=prompt,
-                    response_format=response_format,
-                    temperature=temperature,
-                    timestamp_granularities=timestamp_granularities,
-                    timeout=timeout,
-                    proxies=proxies,
-                    **kwargs,
-                )
-            else:
-                result = self._create_non_stream(
-                    audio_file=audio_file,
-                    model=model,
-                    language=language,
-                    prompt=prompt,
-                    response_format=response_format,
-                    temperature=temperature,
-                    timestamp_granularities=timestamp_granularities,
-                    timeout=timeout,
-                    proxies=proxies,
-                    **kwargs,
-                )
-                return result
-        finally:
-            if close_file:
-                audio_file.close()
 
     def _create_non_stream(
         self,

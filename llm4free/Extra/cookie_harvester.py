@@ -25,12 +25,10 @@ __all__ = [
 
 import json
 import os
-import re
 import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Optional
 
 AGENT_BROWSER = "agent-browser"

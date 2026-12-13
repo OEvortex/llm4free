@@ -7,7 +7,7 @@ import random
 import string
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional, Union, cast
+from typing import Any, Dict, Generator, List, Optional, cast
 from urllib.parse import unquote
 
 from llm4free.browser_requests._http.compat import Session
@@ -26,7 +26,6 @@ from llm4free.llm.utils import (
     Choice,
     ChoiceDelta,
     CompletionUsage,
-    format_prompt,
 )
 
 

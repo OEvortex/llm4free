@@ -1,6 +1,6 @@
 import json
 import random
-from typing import Any, Dict, Optional, Union, cast
+from typing import Dict, Optional, cast
 
 from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.browser_requests._http import compat as requests

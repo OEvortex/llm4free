@@ -3,7 +3,7 @@ Scout LXML Parser - Advanced HTML/XML Parsing with lxml
 """
 
 import re
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from ..element import NavigableString, Tag
 

@@ -36,7 +36,6 @@ from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
     OpenAICompatibleProvider,
-    Tool,
     ToolList,
 )
 from llm4free.llm.utils import (

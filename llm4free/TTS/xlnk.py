@@ -14,7 +14,6 @@ Features:
 Reference: https://xlnk-tts.hf.space
 """
 
-import json
 import tempfile
 from typing import Any, Optional, cast
 
@@ -24,6 +23,7 @@ from litprinter import ic
 from llm4free import exceptions
 from llm4free.litagent import LitAgent
 from llm4free.TTS.base import BaseTTSProvider
+from llm4free.TTS.utils import download_audio
 
 
 class XLNKTTS(BaseTTSProvider):
@@ -64,6 +64,8 @@ class XLNKTTS(BaseTTSProvider):
     # Gradio API endpoint
     BASE_URL = "https://xlnk-tts.hf.space"
     GENERATE_ENDPOINT = f"{BASE_URL}/gradio_api/call/generate_speech"
+    GRADIO_ENDPOINT = GENERATE_ENDPOINT
+    provider_label = "XLNK TTS"
 
     def __init__(
         self,
@@ -189,7 +191,7 @@ class XLNKTTS(BaseTTSProvider):
                 ic(f"Audio URL received: {audio_url}")
 
             # Step 3: Download audio file
-            audio_data = self._download_audio(audio_url, verbose=verbose)
+            audio_data = download_audio(self, audio_url)
 
             # Save to temp file
             filename = tempfile.NamedTemporaryFile(
@@ -272,80 +274,6 @@ class XLNKTTS(BaseTTSProvider):
             )
 
         return event_id
-
-    def _get_result(self, event_id: str, verbose: bool = False) -> str:
-        """
-        Poll for generation result using SSE stream.
-
-        Args:
-            event_id (str): Event ID from submission
-            verbose (bool): Print debug info
-
-        Returns:
-            str: URL of generated audio file
-        """
-        result_url = f"{self.BASE_URL}/gradio_api/call/generate_speech/{event_id}"
-
-        response = self.session.get(
-            result_url,
-            headers={"Accept": "text/event-stream"},
-            timeout=self.timeout,
-            stream=True,
-        )
-        response.raise_for_status()
-
-        # Parse SSE events
-        audio_url = None
-        for line in response.iter_lines():
-            if not line:
-                continue
-
-            line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-
-            if line_str.startswith("data:"):
-                data_str = line_str[5:].strip()
-                if data_str and data_str != "[null]":
-                    try:
-                        data = json.loads(data_str)
-                        if isinstance(data, list) and len(data) > 0:
-                            file_data = data[0]
-                            if isinstance(file_data, dict):
-                                # Extract URL from file data
-                                audio_url = file_data.get("url")
-                                if not audio_url and "path" in file_data:
-                                    audio_url = (
-                                        f"{self.BASE_URL}/gradio_api/file={file_data['path']}"
-                                    )
-                                break
-                    except json.JSONDecodeError:
-                        continue
-
-        if not audio_url:
-            raise exceptions.FailedToGenerateResponseError(
-                "No audio URL found in XLNK TTS response"
-            )
-
-        return audio_url
-
-    def _download_audio(self, url: str, verbose: bool = False) -> bytes:
-        """
-        Download audio file from URL.
-
-        Args:
-            url (str): Audio file URL
-            verbose (bool): Print debug info
-
-        Returns:
-            bytes: Audio file content
-        """
-        # Handle relative URLs
-        if url.startswith("/"):
-            url = f"{self.BASE_URL}{url}"
-
-        response = self.session.get(url, timeout=self.timeout)
-        response.raise_for_status()
-
-        return response.content
 
     def get_available_voices(self) -> list[str]:
         """

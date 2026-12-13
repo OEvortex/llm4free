@@ -13,9 +13,7 @@ Features:
 Reference: https://yatharths-luxtts.hf.space
 """
 
-import io
 import tempfile
-import time
 from typing import Any, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
@@ -24,6 +22,7 @@ from litprinter import ic
 from llm4free import exceptions
 from llm4free.litagent import LitAgent
 from llm4free.TTS.base import BaseTTSProvider
+from llm4free.TTS.utils import download_audio
 
 
 class LuxTTS(BaseTTSProvider):
@@ -62,6 +61,8 @@ class LuxTTS(BaseTTSProvider):
     # Gradio API endpoint
     BASE_URL = "https://yatharths-luxtts.hf.space"
     INFER_ENDPOINT = f"{BASE_URL}/gradio_api/call/infer"
+    GRADIO_ENDPOINT = INFER_ENDPOINT
+    provider_label = "LuxTTS"
 
     def __init__(
         self,
@@ -105,27 +106,6 @@ class LuxTTS(BaseTTSProvider):
         self.default_speed = 0.8  # Speed (0.5-2.0)
         self.default_return_smooth = False  # Return smooth audio
 
-    def validate_model(self, model: str) -> str:
-        """
-        Validate and return the model name.
-
-        Args:
-            model (str): Model name to validate
-
-        Returns:
-            str: Validated model name
-
-        Raises:
-            ValueError: If model is not supported
-        """
-        if self.SUPPORTED_MODELS is None:
-            return model
-        if model not in self.SUPPORTED_MODELS:
-            raise ValueError(
-                f"Model '{model}' not supported. Available models: {', '.join(self.SUPPORTED_MODELS)}"
-            )
-        return model
-
     def validate_voice(self, voice: str) -> str:
         """
         Validate and return the voice name.
@@ -148,25 +128,6 @@ class LuxTTS(BaseTTSProvider):
         raise ValueError(
             f"Voice '{voice}' not supported. Available voices: {', '.join(self.SUPPORTED_VOICES)}"
         )
-
-    def validate_format(self, response_format: str) -> str:
-        """
-        Validate and return the response format.
-
-        Args:
-            response_format (str): Format to validate
-
-        Returns:
-            str: Validated format
-
-        Raises:
-            ValueError: If format is not supported
-        """
-        if response_format not in self.SUPPORTED_FORMATS:
-            raise ValueError(
-                f"Format '{response_format}' not supported. Available formats: {', '.join(self.SUPPORTED_FORMATS)}"
-            )
-        return response_format
 
     def tts(
         self,
@@ -259,7 +220,7 @@ class LuxTTS(BaseTTSProvider):
                 ic(f"Audio URL received: {audio_url}")
 
             # Step 3: Download audio file
-            audio_data = self._download_audio(audio_url, verbose=verbose)
+            audio_data = download_audio(self, audio_url)
 
             # Save to temp file
             suffix = f".{response_format}" if response_format in ["mp3", "wav"] else ".wav"
@@ -346,80 +307,6 @@ class LuxTTS(BaseTTSProvider):
             )
 
         return event_id
-
-    def _get_result(self, event_id: str, verbose: bool = False) -> str:
-        """
-        Poll for inference result using SSE stream.
-
-        Args:
-            event_id (str): Event ID from submission
-            verbose (bool): Print debug info
-
-        Returns:
-            str: URL of generated audio file
-        """
-        result_url = f"{self.BASE_URL}/gradio_api/call/infer/{event_id}"
-
-        response = self.session.get(
-            result_url,
-            headers={"Accept": "text/event-stream"},
-            timeout=self.timeout,
-            stream=True,
-        )
-        response.raise_for_status()
-
-        # Parse SSE events
-        audio_url = None
-        for line in response.iter_lines():
-            if not line:
-                continue
-
-            line_str = line.decode("utf-8")
-
-            if line_str.startswith("data:"):
-                data_str = line_str[5:].strip()
-                if data_str and data_str != "[null]":
-                    try:
-                        import json
-
-                        data = json.loads(data_str)
-                        if isinstance(data, list) and len(data) > 0:
-                            file_data = data[0]
-                            if isinstance(file_data, dict):
-                                # Extract URL from file data
-                                audio_url = file_data.get("url")
-                                if not audio_url and "path" in file_data:
-                                    audio_url = (
-                                        f"{self.BASE_URL}/gradio_api/file={file_data['path']}"
-                                    )
-                                break
-                    except json.JSONDecodeError:
-                        continue
-
-        if not audio_url:
-            raise exceptions.FailedToGenerateResponseError("No audio URL found in LuxTTS response")
-
-        return audio_url
-
-    def _download_audio(self, url: str, verbose: bool = False) -> bytes:
-        """
-        Download audio file from URL.
-
-        Args:
-            url (str): Audio file URL
-            verbose (bool): Print debug info
-
-        Returns:
-            bytes: Audio file content
-        """
-        # Handle relative URLs
-        if url.startswith("/"):
-            url = f"{self.BASE_URL}{url}"
-
-        response = self.session.get(url, timeout=self.timeout)
-        response.raise_for_status()
-
-        return response.content
 
     def get_available_voices(self) -> dict[str, str]:
         """

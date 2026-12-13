@@ -3,7 +3,20 @@ Text processing utilities for TTS providers.
 """
 
 import re
-from typing import Dict, List, Optional, Pattern, Set, Tuple, Union, cast
+from typing import Any, Dict, List, Pattern, Set, Tuple
+
+
+def download_audio(provider: Any, url: str) -> bytes:
+    """Fetch a provider audio URL, resolving relative paths against ``BASE_URL``.
+
+    Used by the gradio-backed providers (KittenTTS, LuxTTS, XLNKTTS), which
+    share the same ``BASE_URL`` / ``session`` / ``timeout`` shape.
+    """
+    if url.startswith("/"):
+        url = f"{provider.BASE_URL}{url}"
+    response = provider.session.get(url, timeout=provider.timeout)
+    response.raise_for_status()
+    return response.content
 
 
 class SentenceTokenizer:

@@ -2,7 +2,7 @@
 
 import json
 from llm4free import LitAgent
-from typing import List, Optional
+from typing import List
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 

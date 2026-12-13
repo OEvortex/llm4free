@@ -40,6 +40,60 @@ DEFAULT_HEADERS = Headers(
 )
 
 
+def _resolve_proxy(
+    url: str,
+    proxies: Any,
+    *,
+    mounts: dict[str, str],
+    proxy: ProxyInfo | None,
+    trust_env: bool,
+) -> ProxyInfo | None:
+    """Resolve the proxy for *url*: per-request, mount, client, then env."""
+    # 1. explicit per-request proxies mapping/string wins
+    if proxies:
+        purl = (
+            (proxies.get("https") or proxies.get("http") or proxies.get("all"))
+            if isinstance(proxies, dict)
+            else proxies
+        )
+        if purl:
+            return ProxyInfo.parse(purl)
+    # 2. a mounted prefix (longest match)
+    mounted = best_mount(mounts, url)
+    if mounted:
+        return ProxyInfo.parse(mounted)
+    # 3. the client-level proxy
+    if proxy is not None:
+        return proxy
+    # 4. the environment (only when trusted)
+    if trust_env:
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and not no_proxy_match(parts.hostname or ""):
+            env = env_proxy_for(parts.scheme, parts.hostname or "")
+            if env:
+                return ProxyInfo.parse(env)
+    return None
+
+
+def _resolve_auth(
+    auth: Any,
+    url: str,
+    *,
+    client_auth: Any,
+    trust_env: bool,
+) -> AuthBase | Callable[[Headers], Headers] | None:
+    """Pick the auth for *url*: per-request, client default, then netrc."""
+    chosen = auth if auth is not None else client_auth
+    resolved = resolve_auth(chosen)
+    if resolved is None and trust_env:
+        host = urlsplit(url).hostname
+        if host:
+            creds = netrc_auth(host)
+            if creds:
+                resolved = resolve_auth(creds)
+    return resolved
+
+
 def build_body(
     *,
     json: Any = None,
@@ -165,41 +219,16 @@ class Client:
         return self._transport_cache[impersonate]
 
     def _resolve_proxy(self, url: str, proxies: Any) -> ProxyInfo | None:
-        # 1. explicit per-request proxies mapping/string wins
-        if proxies:
-            purl = (
-                (proxies.get("https") or proxies.get("http") or proxies.get("all"))
-                if isinstance(proxies, dict)
-                else proxies
-            )
-            if purl:
-                return ProxyInfo.parse(purl)
-        # 2. a mounted prefix (longest match)
-        mounted = best_mount(self.mounts, url)
-        if mounted:
-            return ProxyInfo.parse(mounted)
-        # 3. the client-level proxy
-        if self.proxy is not None:
-            return self.proxy
-        # 4. the environment (only when trusted)
-        if self.trust_env:
-            parts = urlsplit(url)
-            if parts.scheme in ("http", "https") and not no_proxy_match(parts.hostname or ""):
-                env = env_proxy_for(parts.scheme, parts.hostname or "")
-                if env:
-                    return ProxyInfo.parse(env)
-        return None
+        return _resolve_proxy(
+            url,
+            proxies,
+            mounts=self.mounts,
+            proxy=self.proxy,
+            trust_env=self.trust_env,
+        )
 
     def _resolve_auth(self, auth: Any, url: str) -> AuthBase | Callable[[Headers], Headers] | None:
-        chosen = auth if auth is not None else self.auth
-        resolved = resolve_auth(chosen)
-        if resolved is None and self.trust_env:
-            host = urlsplit(url).hostname
-            if host:
-                creds = netrc_auth(host)
-                if creds:
-                    resolved = resolve_auth(creds)
-        return resolved
+        return _resolve_auth(auth, url, client_auth=self.auth, trust_env=self.trust_env)
 
     # --- public request ---
     def request(

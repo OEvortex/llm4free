@@ -153,6 +153,9 @@ celerybeat.pid
 # mkdocs documentation
 /site
 
+# Generated example outputs
+examples/output/
+
 # mypy
 .mypy_cache/
 .dmypy.json

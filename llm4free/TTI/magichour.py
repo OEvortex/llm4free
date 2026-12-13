@@ -7,7 +7,7 @@ Note: Rate limited to ~10 requests per IP.
 """
 
 import uuid
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Any, Optional
 
 from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.browser_requests._http import compat as requests

@@ -80,7 +80,6 @@ class NativeCDPBackend(BaseBackend):
         self._console_buffer: List[str] = []
         self.network_requests: List[dict] = []
         self.network_responses: List[dict] = []
-        self._dom_handle_cache: dict = {}
 
     # ------------------------------------------------------------------ #
     # Lifecycle
@@ -547,7 +546,6 @@ class NativeCDPBackend(BaseBackend):
                 )
             except Exception:
                 pass
-        sid = self._flat_session
         self._flat_session = None
         try:
             await client.close()

@@ -4,7 +4,7 @@ Scout Text Analyzer Module
 
 import re
 from collections import Counter
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Set
 
 
 class ScoutTextAnalyzer:

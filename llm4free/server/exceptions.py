@@ -2,7 +2,6 @@
 Custom exceptions for the LLM4Free API.
 """
 
-import json
 import re
 from typing import Optional
 
@@ -52,21 +51,3 @@ class APIError(Exception):
         return JSONResponse(
             status_code=self.status_code, content=error_response.model_dump(exclude_none=True)
         )
-
-
-def format_exception(e) -> str:
-    """Format exception for JSON response."""
-    if isinstance(e, str):
-        message = e
-    else:
-        message = f"{e.__class__.__name__}: {str(e)}"
-    return json.dumps(
-        {
-            "error": {
-                "message": message,
-                "type": "server_error",
-                "param": None,
-                "code": "internal_server_error",
-            }
-        }
-    )

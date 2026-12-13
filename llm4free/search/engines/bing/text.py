@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from time import sleep
-from typing import List, Optional
+from typing import List
 
 from llm4free.scout import Scout
 from llm4free.search.results import TextResult
