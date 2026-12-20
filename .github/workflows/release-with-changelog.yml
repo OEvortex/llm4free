@@ -237,9 +237,10 @@ jobs:
           if [ -s RELEASE_NOTES_LLM.md ]; then
             echo "🤖 Using LLM-generated release notes (model=auto via llm4free Client)"
             cp RELEASE_NOTES_LLM.md RELEASE_NOTES.md
-            echo "changelog<<EOF" >> $GITHUB_OUTPUT
+            delimiter="$(cat /proc/sys/kernel/random/uuid)"
+            printf 'changelog<<%s\n' "$delimiter" >> "$GITHUB_OUTPUT"
             cat RELEASE_NOTES.md >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            printf '\n%s\n' "$delimiter" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           
@@ -341,9 +342,10 @@ jobs:
           fi
           
           # Output for GitHub Actions
-          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          delimiter="$(cat /proc/sys/kernel/random/uuid)"
+          printf 'changelog<<%s\n' "$delimiter" >> "$GITHUB_OUTPUT"
           cat RELEASE_NOTES.md >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          printf '\n%s\n' "$delimiter" >> "$GITHUB_OUTPUT"
 
       - name: Create Git Tag
         if: steps.check_tag.outputs.exists == 'false'
