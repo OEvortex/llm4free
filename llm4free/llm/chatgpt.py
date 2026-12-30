@@ -2,12 +2,15 @@
 
 The anonymous web client uses a browser-only flow:
 
-1. Load ``https://chatgpt.com/`` so Cloudflare issues its cookies and the page
-   loads the Sentinel SDK.
-2. Ask the in-page ``SentinelSDK`` for a conversation requirement token
-   (proof-of-work + Cloudflare Turnstile are solved inside the browser).
-3. ``POST /unauth-mweb/conversation/prepare`` to obtain a conduit token.
-4. ``POST /unauth-mweb/conversation/updates`` and consume the NDJSON stream.
+1. Load ``https://chatgpt.com/`` so Cloudflare issues its cookies.
+2. ``POST /unauth-mweb/sentinel/chat-requirements/prepare`` with a device-config
+   token to get the proof-of-work and Turnstile requirements.
+3. Solve the proof-of-work (FNV-1a prefix match) and, when required, the
+   Cloudflare Turnstile widget, then submit both to
+   ``/unauth-mweb/sentinel/chat-requirements/finalize`` to get the
+   ``chatRequirementsToken``.
+4. ``POST /unauth-mweb/conversation/prepare`` to obtain a conduit token.
+5. ``POST /unauth-mweb/conversation/updates`` and consume the NDJSON stream.
 
 All of the above runs through :class:`llm4free.browser_requests.cdp.CDPSession`
 so no request-signing or Turnstile reverse-engineering is required here.
@@ -184,7 +187,24 @@ def _build_prompt(messages: List[Dict[str, Any]]) -> str:
 
 
 def _conversation_script(prompt: str) -> str:
-    """Build the in-page script that performs the whole anonymous flow."""
+    """Build the in-page script that performs the whole anonymous flow.
+
+    The anonymous chat flow is driven by ChatGPT's Sentinel SDK, which now runs
+    a three-step handshake:
+
+    1. ``POST /unauth-mweb/sentinel/chat-requirements/prepare`` with a
+       device-config token (``p``) returns ``proofofwork`` and ``turnstile``
+       requirements plus a ``prepare_token``.
+    2. Solve the proof-of-work (FNV-1a hash prefix match) and, when required,
+       solve the Cloudflare Turnstile widget; submit both to
+       ``/unauth-mweb/sentinel/chat-requirements/finalize`` to obtain the
+       ``chatRequirementsToken``.
+    3. ``POST /unauth-mweb/conversation/prepare`` (conduit token) and
+       ``POST /unauth-mweb/conversation/updates`` (NDJSON stream).
+
+    The old ``/backend-api/sentinel/chat-requirements`` gate now always answers
+    ``force_login: true``, so it is no longer consulted.
+    """
     script = r"""
 (async () => {
   const log = (m) => console.log(m);
@@ -192,75 +212,171 @@ def _conversation_script(prompt: str) -> str:
   try {
     const prompt = __PROMPT__;
 
-    // The chat-requirements endpoint reports whether anonymous chat is open
-    // at all. It carries ``force_login``, which the SDK never exposes, so ask
-    // it first and fail with the real reason instead of blaming the SDK.
-    let requirements = null;
-    try {
-      const gate = await fetch('/backend-api/sentinel/chat-requirements', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: '{}'
-      });
-      if (gate.ok) requirements = await gate.json();
-    } catch (err) {
-      log('CGPT_WARN:chat-requirements failed: ' + err);
-    }
-    if (requirements && requirements.force_login) {
-      log('CGPT_ERR:anonymous chat is disabled upstream (chat-requirements force_login); a ChatGPT account is required');
-      return;
-    }
-
-    // The page does not always expose the Sentinel SDK as a global; it is
-    // normally loaded on demand when the composer prepares a request. Load
-    // it explicitly so the flow does not depend on the landing page markup.
-    const loadSentinel = async () => {
-      if (typeof window.SentinelSDK !== 'undefined') return true;
-      // The versionless loader stays current; the versioned asset is a
-      // fallback in case the loader is unavailable.
-      const sources = [
-        '/backend-api/sentinel/sdk.js',
-        '/sentinel/20260810913b/sdk.js',
-      ];
-      for (const src of sources) {
-        await new Promise((resolve) => {
-          const el = document.createElement('script');
-          el.src = src;
-          el.onload = resolve;
-          el.onerror = resolve;
-          document.head.appendChild(el);
-          setTimeout(resolve, 15000);
-        });
-        if (typeof window.SentinelSDK !== 'undefined') return true;
+    // ---------------------------------------------------------------- sentinel
+    // FNV-1a 32-bit hash used by the proof-of-work difficulty check.
+    const fnv = (e) => {
+      let t = 0x811c9dc5;
+      for (let n = 0; n < e.length; n++) {
+        t ^= e.charCodeAt(n);
+        t = Math.imul(t, 16777619) >>> 0;
       }
-      return false;
+      t ^= t >>> 16;
+      t = Math.imul(t, 0x85ebca6b) >>> 0;
+      t ^= t >>> 13;
+      t = Math.imul(t, 0xc2b2ae35) >>> 0;
+      t ^= t >>> 16;
+      return (t >>> 0).toString(16).padStart(8, '0');
     };
-    if (!(await loadSentinel())) {
-      log('CGPT_ERR:SentinelSDK unavailable (Cloudflare/challenge not passed)');
+    const b64json = (v) => {
+      const s = JSON.stringify(v);
+      let bin = '';
+      for (const ch of new TextEncoder().encode(s)) bin += String.fromCharCode(ch);
+      return btoa(bin);
+    };
+
+    const sessionSeed = crypto.randomUUID();
+    const buildConfig = () => {
+      const scripts = Array.from(document.scripts || [])
+        .map((x) => x.src)
+        .filter(Boolean);
+      return [
+        screen.width + screen.height,
+        String(new Date()),
+        (performance.memory && performance.memory.jsHeapSizeLimit) || null,
+        Math.random(),
+        navigator.userAgent,
+        scripts.length ? scripts[0] : null,
+        document.documentElement.getAttribute('data-build'),
+        navigator.language,
+        (navigator.languages || []).join(',') || null,
+        Math.random(),
+        navigator.language,
+        Object.keys(document)[0] || null,
+        Object.keys(window)[0] || null,
+        performance.now(),
+        sessionSeed,
+        0,
+        navigator.hardwareConcurrency,
+        performance.timeOrigin,
+        Number('ai' in window),
+        Number('createPRNG' in window),
+        Number('cache' in window),
+        Number('data' in window),
+        Number('solana' in window),
+        Number('dump' in window),
+        Number('InstallTrigger' in window),
+      ];
+    };
+
+    const cfg = buildConfig();
+    const prep = await fetch('/unauth-mweb/sentinel/chat-requirements/prepare', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ p: 'gAAAAAC' + b64json(cfg) }),
+    });
+    if (!prep.ok) {
+      log('CGPT_ERR:sentinel prepare ' + prep.status + ' ' + (await prep.text()).slice(0, 300));
+      return;
+    }
+    const pj = await prep.json();
+    if (pj.force_login) {
+      log('CGPT_ERR:anonymous chat is disabled upstream (sentinel prepare force_login)');
       return;
     }
 
-    // Ask the SDK for proof-of-work + Turnstile-backed requirements.
-    let req = null;
-    for (let attempt = 0; attempt < 5 && !req; attempt++) {
+    // Solve the proof-of-work requirement.
+    let powToken = null;
+    const pow = pj.proofofwork;
+    if (pow && pow.required) {
+      const seed = pow.seed;
+      const difficulty = pow.difficulty;
+      const started = performance.now();
+      for (let c = 0; c < 500000; c++) {
+        cfg[3] = c;
+        cfg[9] = Math.round(performance.now() - started);
+        const ans = b64json(cfg);
+        if (fnv(seed + ans).substring(0, difficulty.length) <= difficulty) {
+          powToken = 'gAAAAAB' + ans + '~S';
+          break;
+        }
+      }
+      if (!powToken) {
+        log('CGPT_ERR:sentinel proof-of-work unsolved');
+        return;
+      }
+    }
+
+    // Solve the Cloudflare Turnstile widget when required.
+    let tsToken = null;
+    if (pj.turnstile && pj.turnstile.required) {
       try {
-        await window.SentinelSDK.init('conversation');
-        const raw = await window.SentinelSDK.token('conversation');
-        if (raw) {
-          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          if (parsed && parsed.c && parsed.p && parsed.t) req = parsed;
+        let ts = window.turnstile;
+        if (!ts) {
+          const cb = '__wb_' + Math.random().toString(36).slice(2);
+          await new Promise((res) => {
+            const el = document.createElement('script');
+            const n = document.querySelector('script[data-csp-origin-constrained][nonce]');
+            el.nonce = n ? n.nonce : '';
+            window[cb] = () => res('loaded');
+            el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=' + cb + '&render=explicit';
+            el.onerror = () => res('err');
+            document.head.appendChild(el);
+            setTimeout(() => res('timeout'), 15000);
+          });
+          ts = window.turnstile;
+        }
+        if (ts) {
+          tsToken = await new Promise((resolve) => {
+            const div = document.createElement('div');
+            div.hidden = true;
+            document.body.appendChild(div);
+            let wid;
+            const done = (v) => {
+              try { if (wid !== undefined) ts.remove(wid); } catch (e) {}
+              div.remove();
+              resolve(v);
+            };
+            const to = setTimeout(() => done(null), 30000);
+            wid = ts.render(div, {
+              sitekey: '0x4AAAAAAASbHVR44GU82lOI',
+              execution: 'execute',
+              callback: (t) => { clearTimeout(to); done(t); },
+              'error-callback': () => { clearTimeout(to); done(null); },
+            });
+            try { ts.execute(wid); } catch (e) { clearTimeout(to); done(null); }
+          });
         }
       } catch (err) {
-        log('CGPT_WARN:token attempt failed: ' + err);
+        log('CGPT_WARN:turnstile failed: ' + err);
       }
-      if (!req) await sleep(1200);
     }
-    if (!req) {
-      log('CGPT_ERR:Sentinel requirements token unavailable');
+
+    const finalizeBody = { prepare_token: pj.prepare_token };
+    if (powToken) finalizeBody.proofofwork = powToken;
+    if (tsToken) finalizeBody.turnstile = tsToken;
+    const fin = await fetch('/unauth-mweb/sentinel/chat-requirements/finalize', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(finalizeBody),
+    });
+    if (!fin.ok) {
+      log('CGPT_ERR:sentinel finalize ' + fin.status + ' ' + (await fin.text()).slice(0, 300));
+      return;
+    }
+    const fj = await fin.json();
+    if (fj.force_login) {
+      log('CGPT_ERR:anonymous chat is disabled upstream (sentinel finalize force_login)');
+      return;
+    }
+    const requirementsToken = fj.token;
+    if (!requirementsToken) {
+      log('CGPT_ERR:sentinel finalize returned no token');
       return;
     }
 
+    // ------------------------------------------------------------ conversation
     const sessionId = crypto.randomUUID();
     const operationId = crypto.randomUUID();
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -292,7 +408,7 @@ def _conversation_script(prompt: str) -> str:
       timezone: timezone,
       timezoneOffsetMinutes: String(timezoneOffset),
     });
-    const prepare = await fetch(
+    const cprep = await fetch(
       '/unauth-mweb/conversation/prepare?lightweight_authenticated=0',
       {
         method: 'POST',
@@ -306,11 +422,11 @@ def _conversation_script(prompt: str) -> str:
         body: prepareBody.toString(),
       }
     );
-    if (!prepare.ok) {
-      log('CGPT_ERR:prepare ' + prepare.status + ' ' + (await prepare.text()).slice(0, 300));
+    if (!cprep.ok) {
+      log('CGPT_ERR:prepare ' + cprep.status + ' ' + (await cprep.text()).slice(0, 300));
       return;
     }
-    const prepared = await prepare.json();
+    const prepared = await cprep.json();
 
     const updatesBody = new URLSearchParams({
       conversationState: conversationState,
@@ -331,9 +447,9 @@ def _conversation_script(prompt: str) -> str:
       workTier: '',
       assistantMessageId: 'pending-' + crypto.randomUUID(),
       userMessageId: crypto.randomUUID(),
-      chatRequirementsToken: req.c,
-      proofToken: req.p,
-      turnstileToken: req.t,
+      chatRequirementsToken: requirementsToken,
+      proofToken: powToken || '',
+      turnstileToken: tsToken || '',
       telemetryToken: '',
       timingToken: '[1,null]',
     });
@@ -372,7 +488,19 @@ def _conversation_script(prompt: str) -> str:
       const lines = buffer.split('\n');
       buffer = lines.pop() || '';
       for (const line of lines) {
-        if (line.trim()) log('CGPT_EVENT:' + line);
+        if (line.trim()) {
+          // The updates stream wraps a diagnostic event when the upstream turn
+          // is rejected; surface it as a hard error instead of silently
+          // finishing with no text.
+          try {
+            const ev = JSON.parse(line);
+            if (ev && ev.type === 'diagnostic' && ev.kind === 'source_submission_unavailable') {
+              log('CGPT_ERR:upstream rejected the turn (' + (ev.payload || '') + ')');
+              return;
+            }
+          } catch (e) {}
+          log('CGPT_EVENT:' + line);
+        }
       }
     }
     if (buffer.trim()) log('CGPT_EVENT:' + buffer);
@@ -703,10 +831,10 @@ class ChatGPT(OpenAICompatibleProvider):
 
     required_auth = False
     default_model = "auto"
-    # Anonymous chat is gated: chat-requirements answers ``force_login: true``
-    # and the unauthenticated conversation endpoint returns
-    # ``403 Unusual activity has been detected``.
-    working = False
+    # Anonymous chat is open again: the Sentinel handshake is
+    # prepare -> solve proof-of-work/turnstile -> finalize, then the
+    # unauth-mweb conversation prepare/updates endpoints.
+    working = True
 
     def __init__(
         self,
