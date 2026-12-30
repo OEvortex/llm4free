@@ -9,6 +9,8 @@ Engines
 * ``chrome``        — real stealth Chrome driven natively (same speed class
   as lightpanda adds real Chrome JS coverage).
 * ``native``        — auto: lightpanda when installed & headless, else chrome.
+* ``best-driver``   — Rust (PyO3 + Tokio) engine, single flattened CDP
+  WebSocket, no Node driver and no per-command subprocess.
 
 Selection happens in :class:`...cdp.CDPSession` via ``engine=`` or the
 ``LLM4FREE_BROWSER_ENGINE`` environment variable.
@@ -21,6 +23,7 @@ from typing import Any, Dict, Optional
 
 from .agentbrowser import AgentBrowserBackend
 from .base import BaseBackend
+from .bestdriver import BestDriverBackend
 from .native import NativeCDPBackend
 
 BACKENDS: Dict[str, Any] = {
@@ -28,9 +31,19 @@ BACKENDS: Dict[str, Any] = {
     "lightpanda": NativeCDPBackend,
     "chrome": NativeCDPBackend,
     "native": NativeCDPBackend,
+    "best-driver": BestDriverBackend,
 }
 
 ENV_ENGINE = "LLM4FREE_BROWSER_ENGINE"
+
+
+def _best_driver_available() -> bool:
+    """Whether the optional Rust ``best-driver`` engine can be imported."""
+    try:
+        import best_driver  # noqa: F401
+    except Exception:  # noqa: BLE001
+        return False
+    return True
 
 
 def resolve_engine(engine: Optional[str], *, headless: bool = True,
@@ -43,7 +56,9 @@ def resolve_engine(engine: Optional[str], *, headless: bool = True,
       2. ``LLM4FREE_BROWSER_ENGINE`` env var,
       3. ``launch_stealth_chrome=True`` → ``native`` (stealth chrome, driven
          by our own CDP client — strictly faster than the CLI connect flow),
-      4. default: ``agent-browser`` (legacy behavior, Turnstile-capable).
+      4. default: ``best-driver`` when importable (Rust engine, no Node/CLI
+         subprocess, fastest cold start), else ``agent-browser`` (legacy
+         behavior, Turnstile-capable).
 
     To *connect* to an already-running CDP endpoint without launching
     anything, pass ``engine="chrome"`` (or ``"lightpanda"``) together with
@@ -57,7 +72,7 @@ def resolve_engine(engine: Optional[str], *, headless: bool = True,
     if engine is None:
         if launch_stealth_chrome:
             return "native"
-        return "agent-browser"
+        return "best-driver" if _best_driver_available() else "agent-browser"
     key = engine.strip().lower()
     alias = {"browser-bridge": "agent-browser", "ab": "agent-browser"}
     key = alias.get(key, key)
@@ -90,6 +105,15 @@ def create_backend(
             port=port,
             user_data_dir=user_data_dir,
             headless=headless,
+        )
+    if key == "best-driver":
+        return BestDriverBackend(
+            session_id,
+            host=host,
+            port=port,
+            user_data_dir=user_data_dir,
+            headless=headless,
+            proxy=proxy,
         )
     # native family: choose the chrome vs lightpanda flavor:
     if key == "native":

@@ -59,6 +59,7 @@ dependencies = [
     "pydantic",
     "lxml",
     "tiktoken",
+    "best-driver>=0.5.9",
 ]
 
 [project.scripts]
