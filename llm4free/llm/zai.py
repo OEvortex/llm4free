@@ -168,7 +168,7 @@ async def _ensure_session() -> CDPSession:
                 _zai_session = None
                 _zai_initialized = False
 
-        session = CDPSession(headless=True, engine="chrome")
+        session = CDPSession(headless=True)
         await session.start()
         await session.navigate(ZAI_BASE_URL)
         await _wait_for_idle(session)

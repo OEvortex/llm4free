@@ -722,7 +722,9 @@ class Completions(BaseCompletions):
         if not self._client.conversation_id:
             self._client.start_conversation()
 
-        events = self._iter_events(prompt, effective_timeout)
+        # A cached conversation id can go stale (Pi answers ``400 No matching
+        # conversation found``); mint a fresh one and retry once.
+        events = self._iter_events(prompt, effective_timeout, allow_reset=True)
         if stream:
             return self._stream_response(
                 events,
@@ -751,58 +753,84 @@ class Completions(BaseCompletions):
         self,
         prompt: str,
         timeout: float,
+        allow_reset: bool = False,
     ) -> Generator[Tuple[str, Any], None, None]:
-        """Yield ``("text"|"msid", value)`` events for one chat request."""
+        """Yield ``("text"|"msid", value)`` events for one chat request.
+
+        Args:
+            prompt: Flattened user text.
+            timeout: Seconds to wait for the stream to finish.
+            allow_reset: When true, a stale conversation id (Pi answers
+                ``400 No matching conversation found``) is replaced with a
+                freshly started one and the turn is retried once.
+        """
         client = self._client
         backend = client.backend
-        conversation_id = client.conversation_id
-        q: "queue.Queue[Tuple[str, Any]]" = queue.Queue()
+        for attempt in (0, 1):
+            conversation_id = client.conversation_id
+            q: "queue.Queue[Tuple[str, Any]]" = queue.Queue()
 
-        def _consume(event: str, value: Any = None) -> None:
-            q.put((event, value))
+            def _consume(event: str, value: Any = None) -> None:
+                q.put((event, value))
 
-        def _runner() -> None:
-            try:
-                worker = backend.worker()
-                loop = worker.loop
-                if loop is None:
-                    raise RuntimeError("PiAI browser worker is not running")
-                fut = asyncio.run_coroutine_threadsafe(
-                    backend.stream_chat(conversation_id, prompt, timeout, _consume),
-                    loop,
-                )
-            except Exception as e:
-                _consume("error", e)
+            def _runner() -> None:
+                try:
+                    worker = backend.worker()
+                    loop = worker.loop
+                    if loop is None:
+                        raise RuntimeError("PiAI browser worker is not running")
+                    fut = asyncio.run_coroutine_threadsafe(
+                        backend.stream_chat(conversation_id, prompt, timeout, _consume),
+                        loop,
+                    )
+                except Exception as e:
+                    _consume("error", e)
+                    return
+                try:
+                    fut.result()
+                except BaseException as e:
+                    _consume("error", e)
+                finally:
+                    _consume("done", None)
+
+            threading.Thread(
+                target=_runner, name="llm4free-pi-stream", daemon=True
+            ).start()
+
+            # Wall-clock guard: slack on top of the network timeout so a stall
+            # surfaces as TimeoutError instead of hanging forever.
+            deadline = time.time() + timeout + 30
+            stale = False
+            while True:
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    raise TimeoutError(
+                        f"PiAI: response did not finish within {timeout:.0f}s"
+                    )
+                try:
+                    event, value = q.get(timeout=min(remaining, 30.0))
+                except queue.Empty:
+                    continue
+                if event == "done":
+                    break
+                if event == "error":
+                    if (
+                        allow_reset
+                        and attempt == 0
+                        and conversation_id
+                        and "no matching conversation" in str(value).lower()
+                    ):
+                        stale = True
+                        break
+                    if isinstance(value, exceptions.FailedToGenerateResponseError):
+                        raise value
+                    raise exceptions.FailedToGenerateResponseError(
+                        f"PI.ai request failed: {value}"
+                    ) from (value if isinstance(value, BaseException) else None)
+                yield event, value
+            if not stale:
                 return
-            try:
-                fut.result()
-            except BaseException as e:
-                _consume("error", e)
-            finally:
-                _consume("done", None)
-
-        threading.Thread(target=_runner, name="llm4free-pi-stream", daemon=True).start()
-
-        # Wall-clock guard: slack on top of the network timeout so a stall
-        # surfaces as TimeoutError instead of hanging forever.
-        deadline = time.time() + timeout + 30
-        while True:
-            remaining = deadline - time.time()
-            if remaining <= 0:
-                raise TimeoutError(f"PiAI: response did not finish within {timeout:.0f}s")
-            try:
-                event, value = q.get(timeout=min(remaining, 30.0))
-            except queue.Empty:
-                continue
-            if event == "done":
-                return
-            if event == "error":
-                if isinstance(value, exceptions.FailedToGenerateResponseError):
-                    raise value
-                raise exceptions.FailedToGenerateResponseError(
-                    f"PI.ai request failed: {value}"
-                ) from (value if isinstance(value, BaseException) else None)
-            yield event, value
+            client.reset_conversation()
 
     def _stream_response(
         self,
