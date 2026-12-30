@@ -307,9 +307,28 @@ def _conversation_script(prompt: str) -> str:
       }
     }
 
-    // Solve the Cloudflare Turnstile widget when required.
-    let tsToken = null;
-    if (pj.turnstile && pj.turnstile.required) {
+    // The Sentinel SDK asks for a Cloudflare Turnstile token, but finalize
+    // accepts the request without one, and solving the widget in headless
+    // Chrome costs ~9s. So try finalize first without a token; only pay for
+    // Turnstile if the server actually rejects that, and cache the token in
+    // page storage so a rejected browser never pays twice.
+    const TS_SITEKEY = '0x4AAAAAAASbHVR44GU82lOI';
+    const TS_TTL_MS = 300000;
+    const readCachedTs = () => {
+      try {
+        const raw = sessionStorage.getItem('__cgpt_ts_cache');
+        if (!raw) return null;
+        const c = JSON.parse(raw);
+        if (c && c.token && (Date.now() - c.at) < TS_TTL_MS) return c.token;
+      } catch (e) {}
+      return null;
+    };
+    const writeCachedTs = (token) => {
+      try {
+        if (token) sessionStorage.setItem('__cgpt_ts_cache', JSON.stringify({ token, at: Date.now() }));
+      } catch (e) {}
+    };
+    const solveTs = async () => {
       try {
         let ts = window.turnstile;
         if (!ts) {
@@ -326,46 +345,70 @@ def _conversation_script(prompt: str) -> str:
           });
           ts = window.turnstile;
         }
-        if (ts) {
-          tsToken = await new Promise((resolve) => {
-            const div = document.createElement('div');
-            div.hidden = true;
-            document.body.appendChild(div);
-            let wid;
-            const done = (v) => {
-              try { if (wid !== undefined) ts.remove(wid); } catch (e) {}
-              div.remove();
-              resolve(v);
-            };
-            const to = setTimeout(() => done(null), 30000);
-            wid = ts.render(div, {
-              sitekey: '0x4AAAAAAASbHVR44GU82lOI',
-              execution: 'execute',
-              callback: (t) => { clearTimeout(to); done(t); },
-              'error-callback': () => { clearTimeout(to); done(null); },
-            });
-            try { ts.execute(wid); } catch (e) { clearTimeout(to); done(null); }
+        if (!ts) return null;
+        return await new Promise((resolve) => {
+          const div = document.createElement('div');
+          div.hidden = true;
+          document.body.appendChild(div);
+          let wid;
+          const done = (v) => {
+            try { if (wid !== undefined) ts.remove(wid); } catch (e) {}
+            div.remove();
+            resolve(v);
+          };
+          const to = setTimeout(() => done(null), 30000);
+          wid = ts.render(div, {
+            sitekey: TS_SITEKEY,
+            execution: 'execute',
+            callback: (t) => { clearTimeout(to); done(t); },
+            'error-callback': () => { clearTimeout(to); done(null); },
           });
-        }
+          try { ts.execute(wid); } catch (e) { clearTimeout(to); done(null); }
+        });
       } catch (err) {
         log('CGPT_WARN:turnstile failed: ' + err);
+        return null;
       }
-    }
+    };
 
-    const finalizeBody = { prepare_token: pj.prepare_token };
-    if (powToken) finalizeBody.proofofwork = powToken;
-    if (tsToken) finalizeBody.turnstile = tsToken;
-    const fin = await fetch('/unauth-mweb/sentinel/chat-requirements/finalize', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(finalizeBody),
-    });
-    if (!fin.ok) {
+    // A cached token (if any) is free to include; a fresh solve is only done
+    // after a rejection.
+    let tsToken = readCachedTs();
+    let fin = null;
+    let fj = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const finalizeBody = { prepare_token: pj.prepare_token };
+      if (powToken) finalizeBody.proofofwork = powToken;
+      if (tsToken) finalizeBody.turnstile = tsToken;
+      fin = await fetch('/unauth-mweb/sentinel/chat-requirements/finalize', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(finalizeBody),
+      });
+      if (fin.ok) {
+        fj = await fin.json();
+        break;
+      }
+      // finalize rejected the request (most likely a missing/stale Turnstile
+      // token): clear the cache, solve a fresh token if one is still needed,
+      // and retry once.
+      try { sessionStorage.removeItem('__cgpt_ts_cache'); } catch (e) {}
+      if (attempt === 0 && pj.turnstile && pj.turnstile.required) {
+        const fresh = await solveTs();
+        if (fresh) {
+          tsToken = fresh;
+          writeCachedTs(fresh);
+          continue;
+        }
+      }
       log('CGPT_ERR:sentinel finalize ' + fin.status + ' ' + (await fin.text()).slice(0, 300));
       return;
     }
-    const fj = await fin.json();
+    if (!fj) {
+      log('CGPT_ERR:sentinel finalize failed');
+      return;
+    }
     if (fj.force_login) {
       log('CGPT_ERR:anonymous chat is disabled upstream (sentinel finalize force_login)');
       return;
