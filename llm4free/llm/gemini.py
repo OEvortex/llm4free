@@ -125,6 +125,22 @@ def _extract_response_part(value: Any) -> Optional[list]:
     return None
 
 
+def _extract_response_part_from_text(text: str) -> Optional[list]:
+    """Return the first parseable response part from a Gemini SSE body."""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(")]}'"):
+            continue
+        try:
+            payload = json.loads(stripped)
+        except (ValueError, TypeError):
+            continue
+        part = _extract_response_part(payload)
+        if part is not None:
+            return part
+    return None
+
+
 class Completions(BaseCompletions):
     def __init__(self, client: "Gemini"):
         self._client = client
@@ -184,19 +200,34 @@ class Completions(BaseCompletions):
         actual_timeout = timeout or self._client.timeout
         actual_proxies = cast(Any, proxies or getattr(self._client, "proxies", None))
 
-        response = session.post(
-            GEMINI_API,
-            params={"bl": DEFAULT_BL, "_reqid": str(self._client._reqid), "rt": "c"},
-            data=payload,
-            headers=headers,
-            timeout=actual_timeout,
-            proxies=actual_proxies,
-        )
-        response.raise_for_status()
+        # Upstream intermittently answers with a 200 error envelope (e.g. BardErrorInfo
+        # 1007 "You don't have permission") instead of a completion; retry a few times.
+        last_error: Optional[Exception] = None
+        for attempt in range(3):
+            response = session.post(
+                GEMINI_API,
+                params={"bl": DEFAULT_BL, "_reqid": str(self._client._reqid), "rt": "c"},
+                data=payload,
+                headers=headers,
+                timeout=actual_timeout,
+                proxies=actual_proxies,
+            )
+            response.raise_for_status()
+            if stream:
+                if _extract_response_part_from_text(response.text) is not None:
+                    return self._stream_response(response.text, resolved, model)
+                last_error = IOError("Gemini returned no parseable response")
+            else:
+                try:
+                    return self._parse_response(response.text, resolved, model)
+                except IOError as exc:
+                    last_error = exc
+            if attempt < 2:
+                time.sleep(1.0 * (attempt + 1))
 
-        if stream:
-            return self._stream_response(response.text, resolved, model)
-        return self._parse_response(response.text, resolved, model)
+        if last_error is not None:
+            raise last_error
+        raise IOError("Gemini returned no parseable response")
 
     def _stream_response(
         self,

@@ -179,7 +179,7 @@ from llm4free.llm.Auth.deepinfra import DeepInfra  # Requires API key
 ```
 
 > [!TIP]
-> `Gemini`, `GptFree`, `ChatGPT`, `Toolbaz`, and other free providers need no key. `Groq` and `DeepInfra` require an `api_key`. The full set of auth-required providers (`AI4Chat`, `Cerebras`, `DeepAI`, `HuggingFace`, `Nvidia`, `OpenRouter`, `Sambanova`, `TextPollinations`, `TogetherAI`, `TwoAI`, `Upstage`, `Zenmux`) lives under `llm4free.llm.Auth`.
+> `Gemini`, `GptFree`, `ChatGPT`, `Toolbaz`, and other free providers need no key. `Groq` and `DeepInfra` require an `api_key`. The full set of auth-required providers (`Cerebras`, `DeepAI`, `HuggingFace`, `Nvidia`, `OpenRouter`, `Sambanova`, `TextPollinations`, `TogetherAI`, `TwoAI`, `Upstage`, `Zenmux`) lives under `llm4free.llm.Auth`.
 
 Example:
 

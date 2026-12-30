@@ -48,11 +48,11 @@ Client.get_free_tts_providers()
 
 `AkashGPT`, `ChatGPT`, `ChatJimmy`, `Gemini`, `GptFree`, `GPTMe`, `IBM`,
 `K2Think`, `Miklium`, `Netwrck`, `NoteGPT`, `OllamaSwarm`, `PiAI`, `Toolbaz`,
-`TypliAI`, `WiseCat`.
+`TypliAI`.
 
 ### Authenticated Chat Providers
 
-`AI4Chat`, `Cerebras`, `DeepAI`, `DeepInfra`, `Groq`, `HuggingFace`, `Nvidia`,
+`Cerebras`, `DeepAI`, `DeepInfra`, `Groq`, `HuggingFace`, `Nvidia`,
 `OpenRouter`, `Sambanova`, `TextPollinations`, `TogetherAI`, `TwoAI`, `Upstage`,
 `Zenmux`.
 

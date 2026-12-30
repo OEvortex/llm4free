@@ -233,6 +233,10 @@ class Completions(BaseCompletions):
             except json.JSONDecodeError:
                 continue
 
+            # The function reports failures as an SSE error frame on a 200.
+            if data.get("error"):
+                raise IOError(f"upstream error: {data['error']}")
+
             if "response" in data:
                 content_piece = data["response"]
                 full_content += content_piece
@@ -374,7 +378,9 @@ class GptFree(OpenAICompatibleProvider):
 
     url = "https://gptfree.com"
     api_endpoint = "https://us-central1-gptfree-2.cloudfunctions.net/agent_stream"
-    working = True
+    # The Cloud Function pins ``gpt-5-nano`` server-side and OpenAI has retired
+    # that model, so every request currently answers an SSE error frame.
+    working = False
     supports_message_history = True
     supports_system_message = False
     timeout = 120

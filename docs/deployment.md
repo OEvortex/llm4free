@@ -181,7 +181,7 @@ registers **only providers with `required_auth = False`** — for example
 `ChatGPT`, `Gemini`, `Toolbaz`, `AkashGPT`, `IBM`, `GptFree`, `Netwrck`,
 `TypliAI`, and `PiAI`.
 Providers that need API keys (`Groq`, `OpenRouter`, `TogetherAI`, `DeepInfra`,
-`AI4Chat`, `TextPollinations`, `HuggingFace`, etc.) are **not** registered and
+`TextPollinations`, `HuggingFace`, etc.) are **not** registered and
 cannot be selected through HTTP, regardless of which environment variables you
 set.
 

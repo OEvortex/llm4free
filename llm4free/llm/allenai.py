@@ -41,7 +41,8 @@ from llm4free.llm.utils import (
 )
 
 CHAT_URL = "https://playground.allenai.org"
-API_ENDPOINT = "https://prod-api.playground.apps.allenai.org/v5/threads/chat"
+API_BASE = "https://prod-api.playground.apps.allenai.org"
+API_ENDPOINT = f"{API_BASE}/v5/threads/chat"
 RECAPTCHA_SITEKEY = "6Lf7tM0sAAAAANuUHdCL9nZ82_WuBX-z9yf0E_ij"
 CAPTCHA_ACTION = "prompt_submission"
 
@@ -81,6 +82,31 @@ _BUILD_SCRIPT_TEMPLATE = """\
 (async () => {
   window.__ai = {out: [], done: false, err: null, status: null, cur: 0};
   try {
+    // Anonymous chatting requires a server-side consent record tied to the
+    // anonymous user id; without it the chat endpoint answers
+    // 403 {"type":"terms_not_accepted"}. Accepting the on-page dialog only
+    // sets local state, so register the consents through the user API.
+    try {
+      const who = await fetch(API_BASE_JS + '/v5/user/whoami', {
+        headers: { 'X-Anonymous-User-ID': ANON_ID_JS }
+      });
+      let accepted = false;
+      if (who.ok) {
+        const info = await who.json();
+        accepted = !!info.hasAcceptedTermsAndConditions && !!info.hasAcceptedDataCollection;
+      }
+      if (!accepted) {
+        const now = new Date().toISOString();
+        await fetch(API_BASE_JS + '/v5/user/', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', 'X-Anonymous-User-ID': ANON_ID_JS },
+          body: JSON.stringify({ termsAcceptedDate: now, dataCollectionAcceptedDate: now })
+        });
+      }
+    } catch (consentError) {
+      window.__ai.consentError = String(consentError);
+    }
+
     let token = '';
     if (typeof grecaptcha === 'undefined' || !grecaptcha.enterprise) {
       window.__ai.err = 'grecaptcha.enterprise not loaded';
@@ -191,6 +217,7 @@ def _build_script(
         .replace("MAXTOK_JS", json.dumps(max_tokens))
         .replace("ENDPOINT_JS", json.dumps(API_ENDPOINT))
         .replace("ANON_ID_JS", json.dumps(anonymous_user_id))
+        .replace("API_BASE_JS", json.dumps(API_BASE))
     )
 
 

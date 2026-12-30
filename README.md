@@ -394,14 +394,12 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 | Netwrck | `Netwrck` | — |
 | OllamaSwarm | `OllamaSwarm` | Ollama-style swarm endpoint |
 | TypliAI | `TypliAI` | — |
-| WiseCat | `WiseCat` | — |
 | NoteGPT | `NoteGPT` | Anonymous endpoint: `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3/R1` |
 
 ### Chat — authenticated
 
 | Provider | Class | Module |
 |---|---|---|
-| AI4Chat | `AI4Chat` | `llm.ai4chat` |
 | Cerebras | `Cerebras` | `llm.Auth.unified` (from `provider.yaml`) |
 | DeepAI | `DeepAI` | `llm.Auth.deep_ai` |
 | DeepInfra | `DeepInfra` | `llm.Auth.deepinfra` |

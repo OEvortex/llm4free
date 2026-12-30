@@ -192,6 +192,26 @@ def _conversation_script(prompt: str) -> str:
   try {
     const prompt = __PROMPT__;
 
+    // The chat-requirements endpoint reports whether anonymous chat is open
+    // at all. It carries ``force_login``, which the SDK never exposes, so ask
+    // it first and fail with the real reason instead of blaming the SDK.
+    let requirements = null;
+    try {
+      const gate = await fetch('/backend-api/sentinel/chat-requirements', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: '{}'
+      });
+      if (gate.ok) requirements = await gate.json();
+    } catch (err) {
+      log('CGPT_WARN:chat-requirements failed: ' + err);
+    }
+    if (requirements && requirements.force_login) {
+      log('CGPT_ERR:anonymous chat is disabled upstream (chat-requirements force_login); a ChatGPT account is required');
+      return;
+    }
+
     // The page does not always expose the Sentinel SDK as a global; it is
     // normally loaded on demand when the composer prepares a request. Load
     // it explicitly so the flow does not depend on the landing page markup.
@@ -683,6 +703,10 @@ class ChatGPT(OpenAICompatibleProvider):
 
     required_auth = False
     default_model = "auto"
+    # Anonymous chat is gated: chat-requirements answers ``force_login: true``
+    # and the unauthenticated conversation endpoint returns
+    # ``403 Unusual activity has been detected``.
+    working = False
 
     def __init__(
         self,

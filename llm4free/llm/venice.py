@@ -14,6 +14,7 @@ from llm4free.llm.utils import (
 )
 
 VENICE_BASE_URL = "https://venice.ai/"
+CHAT_PAGE_URL = "https://venice.ai/chat"
 CHAT_ENDPOINT = "https://outerface.venice.ai/api/inference/chat/agents/venice"
 ATTESTATION_ENDPOINT = "https://outerface.venice.ai/api/app/user/client_attestation/mint"
 MODELS_URL = "https://api.venice.ai/api/v1/models"
@@ -210,7 +211,7 @@ async def _ensure_session() -> CDPSession:
         
         session = CDPSession(headless=True)
         await session.start()
-        await session.navigate(VENICE_BASE_URL)
+        await session.navigate(CHAT_PAGE_URL)
         await _wait_for_challenge(session)
         await session.install_console_capture()
         await session.evaluate_js("window.__venice_cursor = 0;")
@@ -248,12 +249,19 @@ async def _run_browser(
                         output.put(("error", line[len(_ERROR_PREFIX) :].strip()))
                         return
                     if line.startswith(_DONE_MARKER):
+                        if not current:
+                            output.put(("error", "Venice returned an empty response"))
+                            return
                         output.put(("done", None))
                         return
                     if not line.startswith(_EVENT_PREFIX):
                         continue
-                    raw = line[len(_EVENT_PREFIX) :]
-                    if not raw.strip():
+                    raw = line[len(_EVENT_PREFIX) :].strip()
+                    if not raw or raw.startswith(("event:", ":")):
+                        continue
+                    if raw.startswith("data:"):
+                        raw = raw[5:].strip()
+                    if not raw or raw == "[DONE]":
                         continue
                     try:
                         data = json.loads(raw)
@@ -263,6 +271,8 @@ async def _run_browser(
                     content = None
                     if isinstance(data.get("content"), str):
                         content = data["content"]
+                    elif isinstance(data.get("delta"), str):
+                        content = data["delta"]
                     elif isinstance(data.get("delta"), dict):
                         if isinstance(data["delta"].get("content"), str):
                             content = data["delta"]["content"]
