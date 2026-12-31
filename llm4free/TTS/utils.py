@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Pattern, Set, Tuple
 def download_audio(provider: Any, url: str) -> bytes:
     """Fetch a provider audio URL, resolving relative paths against ``BASE_URL``.
 
-    Used by the gradio-backed providers (KittenTTS, LuxTTS, XLNKTTS), which
+    Used by the gradio-backed providers (KittenTTS, XLNKTTS), which
     share the same ``BASE_URL`` / ``session`` / ``timeout`` shape.
     """
     if url.startswith("/"):

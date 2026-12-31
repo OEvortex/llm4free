@@ -41,21 +41,25 @@ class KittenTTS(BaseTTSProvider):
 
     required_auth = False
 
-    # Supported models
+    # Supported models (space exposes these model ids)
     SUPPORTED_MODELS = [
-        "nano",  # 15M - Fastest
-        "micro",  # 40M - Balanced
-        "mini",  # 80M - Best Quality
+        "kitten-tts-2",  # default
+        "mini-2",
+        "nano-2",
+        "pico-2",
+        "mini-0.8",
     ]
 
     # Model name mapping for Gradio API
     MODEL_NAMES = {
-        "nano": "Nano (15M - Fastest)",
-        "micro": "Micro (40M - Balanced)",
-        "mini": "Mini (80M - Best Quality)",
+        "kitten-tts-2": "kitten-tts-2",
+        "mini-2": "mini-2",
+        "nano-2": "nano-2",
+        "pico-2": "pico-2",
+        "mini-0.8": "mini-0.8",
     }
 
-    # Supported voices
+    # Supported voices (display name -> Gradio voice id)
     SUPPORTED_VOICES = [
         "Bella",
         "Jasper",
@@ -65,7 +69,29 @@ class KittenTTS(BaseTTSProvider):
         "Hugo",
         "Kiki",
         "Leo",
+        "Saoirse",
+        "Maeve",
+        "Alfred",
+        "Dante",
     ]
+
+    VOICE_IDS = {
+        "Bella": "bella_en",
+        "Jasper": "jasper_en",
+        "Luna": "luna_en",
+        "Bruno": "bruno_en",
+        "Rosie": "rosie_en",
+        "Hugo": "hugo_en",
+        "Kiki": "kiki_en",
+        "Leo": "leo_en",
+        "Saoirse": "saoirse_en",
+        "Maeve": "maeve_en",
+        "Alfred": "alfred_en",
+        "Dante": "dante_en",
+    }
+
+    # Voice used as the ``language`` filter argument by the Gradio endpoint
+    SUPPORTED_LANGUAGES = ["all", "en"]
 
     # Supported formats
     SUPPORTED_FORMATS = ["wav"]
@@ -103,7 +129,7 @@ class KittenTTS(BaseTTSProvider):
             self.session.proxies.update(cast(Any, proxies))
 
         # Set defaults
-        self.default_model = "micro"
+        self.default_model = "kitten-tts-2"
         self.default_voice = "Jasper"
         self.default_format = "wav"
         self.default_speed = 1.0
@@ -164,15 +190,18 @@ class KittenTTS(BaseTTSProvider):
             )
 
         try:
-            # Get Gradio model name
+            # Get Gradio model name and voice id
             model_name = self.MODEL_NAMES[model]
+            voice_id = self.VOICE_IDS.get(voice, voice)
+            language = kwargs.get("language", "all")
 
             # Step 1: Submit TTS request to get event_id
             event_id = self._submit_synthesis(
                 text=text,
                 model_name=model_name,
-                voice=voice,
+                voice_id=voice_id,
                 speed=speed,
+                language=language,
                 verbose=verbose,
             )
 
@@ -213,8 +242,9 @@ class KittenTTS(BaseTTSProvider):
         self,
         text: str,
         model_name: str,
-        voice: str,
+        voice_id: str,
         speed: float,
+        language: str = "all",
         verbose: bool = False,
     ) -> str:
         """
@@ -223,14 +253,15 @@ class KittenTTS(BaseTTSProvider):
         Args:
             text (str): Text to synthesize
             model_name (str): Gradio model name
-            voice (str): Voice preset name
+            voice_id (str): Gradio voice id (e.g. ``bella_en``)
             speed (float): Speech speed
+            language (str): Language filter (``all`` or a locale code)
             verbose (bool): Print debug info
 
         Returns:
             str: Event ID for polling results
         """
-        payload = {"data": [text, model_name, voice, speed]}
+        payload = {"data": [text, model_name, voice_id, speed, language]}
 
         response = self.session.post(
             self.SYNTHESIZE_ENDPOINT,
