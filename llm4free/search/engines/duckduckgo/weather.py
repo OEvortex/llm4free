@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, TypedDict
 from urllib.parse import quote
 
 from ....exceptions import LLM4FreeE
@@ -66,9 +66,9 @@ class DuckDuckGoWeather(DuckDuckGoBase):
             if not iso:
                 return ""
             try:
-                return datetime.fromisoformat(
-                    iso.replace("Z", "+00:00")
-                ).strftime("%Y-%m-%d" if "T" in iso else "%H:%M")
+                return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime(
+                    "%Y-%m-%d" if "T" in iso else "%H:%M"
+                )
             except (ValueError, TypeError):
                 return ""
 

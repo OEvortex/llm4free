@@ -44,7 +44,10 @@ def _new_socket(host: str, port: int, timeout: Timeout) -> socket.socket:
 def _negotiate_socks5(sock: socket.socket, host: str, port: int, proxy: ProxyInfo) -> None:
     # greeting: version + one auth method (no-auth, or username/password)
     if proxy.username is not None:
-        sock.sendall(struct.pack("BBB", _SOCKS5_VERSION, 2, _SOCKS5_AUTH_NONE) + bytes([_SOCKS5_AUTH_USERPASS]))
+        sock.sendall(
+            struct.pack("BBB", _SOCKS5_VERSION, 2, _SOCKS5_AUTH_NONE)
+            + bytes([_SOCKS5_AUTH_USERPASS])
+        )
     else:
         sock.sendall(struct.pack("BBB", _SOCKS5_VERSION, 1, _SOCKS5_AUTH_NONE))
 
@@ -74,7 +77,12 @@ def _negotiate_socks5(sock: socket.socket, host: str, port: int, proxy: ProxyInf
     else:
         atyp = _SOCKS5_ATYP_DOMAIN
         addr_bytes = bytes([len(host_bytes)]) + host_bytes
-    sock.sendall(struct.pack("BBB", _SOCKS5_VERSION, _SOCKS5_CMD_CONNECT, 0x00) + bytes([atyp]) + addr_bytes + struct.pack(">H", port))
+    sock.sendall(
+        struct.pack("BBB", _SOCKS5_VERSION, _SOCKS5_CMD_CONNECT, 0x00)
+        + bytes([atyp])
+        + addr_bytes
+        + struct.pack(">H", port)
+    )
 
     rep = _recv_exact(sock, 4)
     if rep[0] != _SOCKS5_VERSION:
@@ -114,7 +122,9 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     return bytes(buf)
 
 
-def _connect_tunnel(sock: socket.socket, host: str, port: int, proxy: ProxyInfo, timeout: Timeout) -> None:
+def _connect_tunnel(
+    sock: socket.socket, host: str, port: int, proxy: ProxyInfo, timeout: Timeout
+) -> None:
     connect_timeout = timeout.connect if timeout.connect is not None else 30.0
     sock.settimeout(connect_timeout)
     auth = ""

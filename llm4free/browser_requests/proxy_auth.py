@@ -17,7 +17,7 @@ Accepting either a plain URL or the ``{"http": ..., "https": ...}`` dict that
 from __future__ import annotations
 
 import dataclasses
-from typing import Any, Optional, Union
+from typing import Optional, Union
 from urllib.parse import unquote, urlsplit
 
 ProxyLike = Union[str, dict, None]

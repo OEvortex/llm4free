@@ -18,9 +18,9 @@ from .netconfig import best_mount, env_proxy_for, netrc_auth, no_proxy_match
 from .transport import get_sync_transport
 from .transport.base import (
     DEFAULT_MAX_REDIRECTS,
+    REDIRECT_STATUSES,
     CertType,
     ProxyInfo,
-    REDIRECT_STATUSES,
     RequestSpec,
     SyncTransport,
     Timeout,
@@ -38,6 +38,60 @@ DEFAULT_HEADERS = Headers(
         "User-Agent": "llm4free-http/1.0 (+stdlib)",
     }
 )
+
+
+def _resolve_proxy(
+    url: str,
+    proxies: Any,
+    *,
+    mounts: dict[str, str],
+    proxy: ProxyInfo | None,
+    trust_env: bool,
+) -> ProxyInfo | None:
+    """Resolve the proxy for *url*: per-request, mount, client, then env."""
+    # 1. explicit per-request proxies mapping/string wins
+    if proxies:
+        purl = (
+            (proxies.get("https") or proxies.get("http") or proxies.get("all"))
+            if isinstance(proxies, dict)
+            else proxies
+        )
+        if purl:
+            return ProxyInfo.parse(purl)
+    # 2. a mounted prefix (longest match)
+    mounted = best_mount(mounts, url)
+    if mounted:
+        return ProxyInfo.parse(mounted)
+    # 3. the client-level proxy
+    if proxy is not None:
+        return proxy
+    # 4. the environment (only when trusted)
+    if trust_env:
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and not no_proxy_match(parts.hostname or ""):
+            env = env_proxy_for(parts.scheme, parts.hostname or "")
+            if env:
+                return ProxyInfo.parse(env)
+    return None
+
+
+def _resolve_auth(
+    auth: Any,
+    url: str,
+    *,
+    client_auth: Any,
+    trust_env: bool,
+) -> AuthBase | Callable[[Headers], Headers] | None:
+    """Pick the auth for *url*: per-request, client default, then netrc."""
+    chosen = auth if auth is not None else client_auth
+    resolved = resolve_auth(chosen)
+    if resolved is None and trust_env:
+        host = urlsplit(url).hostname
+        if host:
+            creds = netrc_auth(host)
+            if creds:
+                resolved = resolve_auth(creds)
+    return resolved
 
 
 def build_body(
@@ -145,9 +199,7 @@ class Client:
             self.event_hooks.setdefault(kind, [])
             self.event_hooks[kind].extend(callbacks)
         self._backend = backend
-        self._transport = transport or get_sync_transport(
-            impersonate, backend=backend, http2=http2
-        )
+        self._transport = transport or get_sync_transport(impersonate, backend=backend, http2=http2)
         self._transport_cache: dict[str | None, SyncTransport] = {impersonate: self._transport}
 
     def mount(self, prefix: str, value: str) -> None:
@@ -165,41 +217,16 @@ class Client:
         return self._transport_cache[impersonate]
 
     def _resolve_proxy(self, url: str, proxies: Any) -> ProxyInfo | None:
-        # 1. explicit per-request proxies mapping/string wins
-        if proxies:
-            purl = (
-                (proxies.get("https") or proxies.get("http") or proxies.get("all"))
-                if isinstance(proxies, dict)
-                else proxies
-            )
-            if purl:
-                return ProxyInfo.parse(purl)
-        # 2. a mounted prefix (longest match)
-        mounted = best_mount(self.mounts, url)
-        if mounted:
-            return ProxyInfo.parse(mounted)
-        # 3. the client-level proxy
-        if self.proxy is not None:
-            return self.proxy
-        # 4. the environment (only when trusted)
-        if self.trust_env:
-            parts = urlsplit(url)
-            if parts.scheme in ("http", "https") and not no_proxy_match(parts.hostname or ""):
-                env = env_proxy_for(parts.scheme, parts.hostname or "")
-                if env:
-                    return ProxyInfo.parse(env)
-        return None
+        return _resolve_proxy(
+            url,
+            proxies,
+            mounts=self.mounts,
+            proxy=self.proxy,
+            trust_env=self.trust_env,
+        )
 
     def _resolve_auth(self, auth: Any, url: str) -> AuthBase | Callable[[Headers], Headers] | None:
-        chosen = auth if auth is not None else self.auth
-        resolved = resolve_auth(chosen)
-        if resolved is None and self.trust_env:
-            host = urlsplit(url).hostname
-            if host:
-                creds = netrc_auth(host)
-                if creds:
-                    resolved = resolve_auth(creds)
-        return resolved
+        return _resolve_auth(auth, url, client_auth=self.auth, trust_env=self.trust_env)
 
     # --- public request ---
     def request(
@@ -240,8 +267,15 @@ class Client:
 
         def _spec_for(hdrs: Headers) -> RequestSpec:
             return make_request_spec(
-                method, url, params=params, headers=hdrs, cookies=jar,
-                json=json, data=data, files=files, base_url=self.base_url,
+                method,
+                url,
+                params=params,
+                headers=hdrs,
+                cookies=jar,
+                json=json,
+                data=data,
+                files=files,
+                base_url=self.base_url,
             )
 
         # non-challenge auth (Basic/Bearer/callable) is applied up front.
@@ -252,9 +286,14 @@ class Client:
         self._fire("request", spec)
 
         resp = self._send_with_redirects(
-            spec, timeout=tmo, verify=vfy, cert=crtc,
-            allow_redirects=allow_redirects, stream=stream,
-            transport=transport, proxy=proxy,
+            spec,
+            timeout=tmo,
+            verify=vfy,
+            cert=crtc,
+            allow_redirects=allow_redirects,
+            stream=stream,
+            transport=transport,
+            proxy=proxy,
         )
 
         # digest-style challenge/response: retry once with the computed header.
@@ -267,9 +306,14 @@ class Client:
                 spec = _spec_for(authed)
                 self._fire("request", spec)
                 resp = self._send_with_redirects(
-                    spec, timeout=tmo, verify=vfy, cert=crtc,
-                    allow_redirects=allow_redirects, stream=stream,
-                    transport=transport, proxy=proxy,
+                    spec,
+                    timeout=tmo,
+                    verify=vfy,
+                    cert=crtc,
+                    allow_redirects=allow_redirects,
+                    stream=stream,
+                    transport=transport,
+                    proxy=proxy,
                 )
 
         self._fire("response", resp)
@@ -280,8 +324,14 @@ class Client:
             callback(arg)
 
     def _send_with_redirects(
-        self, spec: RequestSpec, *, timeout: Timeout, verify: VerifyType,
-        cert: CertType, allow_redirects: bool, stream: bool,
+        self,
+        spec: RequestSpec,
+        *,
+        timeout: Timeout,
+        verify: VerifyType,
+        cert: CertType,
+        allow_redirects: bool,
+        stream: bool,
         transport: SyncTransport | None = None,
         proxy: ProxyInfo | None = None,
     ) -> Response:
@@ -383,7 +433,13 @@ def _follow_redirect(spec: RequestSpec, next_url: str, status: int) -> RequestSp
         body = None
         headers = headers.merged({"Content-Length": "0"})
         # strip content-type/body headers
-        headers = Headers([(k, v) for k, v in headers.items() if k.lower() not in ("content-type", "content-length")])
+        headers = Headers(
+            [
+                (k, v)
+                for k, v in headers.items()
+                if k.lower() not in ("content-type", "content-length")
+            ]
+        )
 
     # Rebuild spec for the new URL (cookie header recomputed by caller side).
     p_url = next_url

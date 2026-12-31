@@ -76,7 +76,7 @@ Client
 Each namespace (`chat`, `images`, `audio`) maintains its own provider registry, resolution logic, and fallback queue. The parent `Client` instance coordinates shared configuration (API keys, proxies, exclusions) and caches provider instances across all namespaces.
 
 > [!NOTE]
-> Provider discovery scans the `llm4free.llm` package for OpenAI-compatible providers, `llm4free.TTI` for image providers, and `llm4free.TTS` for audio providers. The legacy `llm4free.Provider.Openai_comp` path no longer exists — import providers from `llm4free.llm` (e.g. `from llm4free.llm.Auth.groq import Groq`).
+> Provider discovery scans the `llm4free.llm` package for OpenAI-compatible providers, `llm4free.TTI` for image providers, and `llm4free.TTS` for audio providers. The legacy `llm4free.Provider.Openai_comp` path no longer exists — import providers from `llm4free.llm` (e.g. `from llm4free.llm.Auth import Groq`).
 
 ---
 
@@ -153,15 +153,15 @@ print(audio_path)
 
 ```python
 Client(
-    provider=None,           # Optional[Type[OpenAICompatibleProvider]]
-    image_provider=None,     # Optional[Type[TTICompatibleProvider]]
-    api_key=None,            # Optional[str]
-    proxies=None,            # Optional[dict]
-    exclude=None,            # Optional[List[str]]
-    exclude_images=None,     # Optional[List[str]]
-    exclude_tts=None,        # Optional[List[str]]
-    print_provider_info=False,   # bool
-    drop_auth_providers=True,    # bool
+    provider=None,  # Optional[Type[OpenAICompatibleProvider]]
+    image_provider=None,  # Optional[Type[TTICompatibleProvider]]
+    api_key=None,  # Optional[str]
+    proxies=None,  # Optional[dict]
+    exclude=None,  # Optional[List[str]]
+    exclude_images=None,  # Optional[List[str]]
+    exclude_tts=None,  # Optional[List[str]]
+    print_provider_info=False,  # bool
+    drop_auth_providers=True,  # bool
     **kwargs,
 )
 ```
@@ -196,7 +196,7 @@ client = Client(
 )
 
 # With specific default providers
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 from llm4free.TTI.stablehorde import StableHordeAI
 
 client = Client(
@@ -256,8 +256,7 @@ client.chat.completions.create(
 ```python
 # Basic chat
 response = client.chat.completions.create(
-    model="gpt-4o",
-    messages=[{"role": "user", "content": "Hello!"}]
+    model="gpt-4o", messages=[{"role": "user", "content": "Hello!"}]
 )
 print(response.choices[0].message.content)
 
@@ -272,7 +271,8 @@ for chunk in client.chat.completions.create(
         print(delta, end="", flush=True)
 
 # With specific provider
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 response = client.chat.completions.create(
     model="llama-3.3-70b-versatile",
     messages=[{"role": "user", "content": "Explain recursion."}],
@@ -339,6 +339,7 @@ print(response.data[0].url)
 
 # Using specific provider
 from llm4free.TTI.stablehorde import StableHordeAI
+
 response = client.images.generate(
     prompt="A cat wearing sunglasses",
     provider=StableHordeAI,
@@ -429,6 +430,7 @@ for chunk in client.audio.speech.create(
 
 # Using specific provider
 from llm4free.TTS.elevenlabs import ElevenlabsTTS
+
 audio_path = client.audio.speech.create(
     input_text="Hello world",
     provider=ElevenlabsTTS,
@@ -452,16 +454,16 @@ print(f"Used provider: {speech.last_provider}")
 ```python
 response = client.search.create(
     query="best python web scraping library",
-    engine="auto",       # or "duckduckgo", "bing", ...
-    category="text",     # text | images | videos | news | suggestions | answers | maps | weather | translate
+    engine="auto",  # or "duckduckgo", "bing", ...
+    category="text",  # text | images | videos | news | suggestions | answers | maps | weather | translate
     max_results=5,
 )
 
-print(response.engine)   # "duckduckgo"
+print(response.engine)  # "duckduckgo"
 for result in response.data:
     print(result.title, result.href)
 
-response.to_dict()       # JSON-ready
+response.to_dict()  # JSON-ready
 ```
 
 Auto mode fails over across `duckduckgo`, `bing`, `brave`, `yahoo`, `mojeek`, `wikipedia`, `parallel`, and `serpbase` (skipped unless `SERPBASE_API_KEY` is set). `model=` is accepted as an alias for `engine=`, and `Client(exclude_search=[...])` or `exclude=[...]` per call skips engines.
@@ -644,17 +646,17 @@ Static methods on `Client` for discovering available providers:
 
 ```python
 # Chat providers
-Client.get_chat_providers()       # List[str] — all chat providers
+Client.get_chat_providers()  # List[str] — all chat providers
 Client.get_free_chat_providers()  # List[str] — chat providers without auth
 
 # Image providers
-Client.get_image_providers()       # List[str] — all image providers
+Client.get_image_providers()  # List[str] — all image providers
 Client.get_free_image_providers()  # List[str] — image providers without auth
 
 # TTS/Audio providers
-Client.get_tts_providers()         # List[str] — all TTS providers
-Client.get_free_tts_providers()    # List[str] — TTS providers without auth
-Client.get_audio_providers()       # Alias for get_tts_providers()
+Client.get_tts_providers()  # List[str] — all TTS providers
+Client.get_free_tts_providers()  # List[str] — TTS providers without auth
+Client.get_audio_providers()  # Alias for get_tts_providers()
 Client.get_free_audio_providers()  # Alias for get_free_tts_providers()
 ```
 
@@ -728,7 +730,7 @@ client = Client(
 ### Per-Call Provider Override
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 # Use Groq for this specific call regardless of auto resolution
 response = client.chat.completions.create(
@@ -793,6 +795,7 @@ If the API dependencies are not installed, these functions raise `ImportError`.
 4. **Test with specific provider first**:
    ```python
    from llm4free.llm.chatgpt import ChatGPT
+
    response = client.chat.completions.create(
        model="GPT-6-free",
        messages=[...],

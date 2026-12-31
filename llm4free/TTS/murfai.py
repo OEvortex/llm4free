@@ -3,14 +3,14 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
-from typing import Any, Generator, Optional, cast
+from typing import Any, Optional, cast
 from urllib.parse import urlencode
 
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 
 from . import utils
@@ -76,12 +76,18 @@ class MurfAITTS(BaseTTSProvider):
         try:
             self.session.headers.update(self.headers)
         except Exception:
-            self.session.headers = {**(dict(getattr(self.session, 'headers', {}) or {})), **self.headers}
+            self.session.headers = {
+                **(dict(getattr(self.session, "headers", {}) or {})),
+                **self.headers,
+            }
         if proxies:
             try:
                 self.session.proxies.update(cast(Any, proxies))
             except Exception:
-                self.session.proxies = {**(dict(getattr(self.session, 'proxies', {}) or {})), **dict(proxies)}
+                self.session.proxies = {
+                    **(dict(getattr(self.session, "proxies", {}) or {})),
+                    **dict(proxies),
+                }
         self.timeout = timeout
 
     def tts(self, text: str, voice: Optional[str] = None, verbose: bool = False, **kwargs) -> str:
@@ -233,46 +239,6 @@ class MurfAITTS(BaseTTSProvider):
             response_format=response_format or "mp3",
             verbose=verbose,
         )
-
-    def stream_audio(
-        self,
-        text: str,
-        model: Optional[str] = None,
-        voice: Optional[str] = None,
-        response_format: Optional[str] = None,
-        instructions: Optional[str] = None,
-        chunk_size: int = 1024,
-        verbose: bool = False,
-    ) -> Generator[bytes, None, None]:
-        """
-        Stream audio response in chunks.
-
-        Args:
-            text (str): The text to convert to speech
-            model (str): The TTS model to use
-            voice (str): The voice to use
-            response_format (str): Audio format
-            instructions (str): Voice instructions
-            chunk_size (int): Size of audio chunks to yield
-            verbose (bool): Whether to print debug information
-
-        Yields:
-            bytes: Audio data chunks
-        """
-        # Generate the audio file using create_speech
-        audio_file = self.create_speech(
-            input_text=text,
-            model=model,
-            voice=voice,
-            response_format=response_format,
-            instructions=instructions,
-            verbose=verbose,
-        )
-
-        # Stream the file in chunks
-        with open(audio_file, "rb") as f:
-            while chunk := f.read(chunk_size):
-                yield chunk
 
 
 # Example usage

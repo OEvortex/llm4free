@@ -16,31 +16,19 @@ from __future__ import annotations
 import asyncio
 import json
 import queue
-import re
 import threading
 import time
-import uuid
-from typing import Any, Dict, Generator, List, Optional, Union
+from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests.cdp import CDPSession
-
 from llm4free.llm.base import (
     BaseChat,
-    BaseCompletions,
+    BrowserStreamCompletions,
     OpenAICompatibleProvider,
     SimpleModelList,
-    Tool,
-    ToolList,
 )
 from llm4free.llm.utils import (
-    ChatCompletion,
-    ChatCompletionChunk,
-    ChatCompletionMessage,
-    Choice,
-    ChoiceDelta,
-    CompletionUsage,
-    count_tokens,
-    format_prompt,
+    wait_for_page,
 )
 
 ZAI_BASE_URL = "https://chat.z.ai/"
@@ -72,33 +60,6 @@ _FOOTER_MARKERS = (
     "GLM-5.3-Flash",
     "GLM-5.3",
 )
-
-
-async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
-    """Wait for a page-side condition using a single evaluate_js call.
-
-    The browser waits (requestAnimationFrame loop), not the client — no
-    ``asyncio.sleep()`` on the Python side. Returns True when the condition
-    becomes true, False on timeout.
-    """
-    deadline_ms = int(timeout * 1000)
-    js = (
-        "(() => {"
-        "return new Promise(resolve => {"
-        "const start = Date.now();"
-        "const check = () => {"
-        "try { if (" + js_condition + ") resolve(true); } catch {}"
-        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
-        "else requestAnimationFrame(check);"
-        "};"
-        "check();"
-        "});"
-        "})()"
-    )
-    try:
-        return await session.evaluate_js(js)
-    except Exception:
-        return False
 
 
 # Persistent browser session (reused across turns).
@@ -133,19 +94,44 @@ def _build_zai_script(prompt: str) -> str:
 def _extract_reply(body: str, user_prompt: str) -> str:
     """Extract the assistant's reply from the full page text.
 
-    The reply follows the user's message and ends at the first page-chrome
-    footer marker.
+    Fallback used when the ``.chat-assistant`` node is unavailable. The reply
+    follows the *last* occurrence of the user's message — but a model that
+    echoes the prompt inside its own thinking would still match there, so the
+    structured node (:func:`_assistant_text_js`) is preferred.
     """
     if not body:
         return ""
     idx = body.rfind(user_prompt)
     if idx == -1:
-        # Fallback: return everything before the first footer marker.
-        body = _cut_footer(body)
-        return body.strip()
-    tail = body[idx + len(user_prompt):]
+        return _cut_footer(body).strip()
+    tail = body[idx + len(user_prompt) :]
     tail = _cut_footer(tail)
     return tail.strip()
+
+
+_ASSISTANT_TEXT_JS = (
+    "(function(){var n=document.querySelectorAll('.chat-assistant');"
+    "return n.length?(n[n.length-1].innerText||''):null;})()"
+)
+
+
+def _strip_reasoning(text: str) -> str:
+    """Return only the final answer, hiding the model's thinking stream.
+
+    The chat node streams ``Thinking...\n\nThe user wants...`` while reasoning,
+    then ``Thought Process\n\n<answer>`` once the answer starts. Anything in
+    the thinking phase (no ``Thought Process`` marker yet, or a leading
+    ``Thinking`` line) yields ``""`` so no reasoning text is emitted as the
+    reply.
+    """
+    if not text:
+        return ""
+    text = _cut_footer(text).strip()
+    if "Thought Process" in text:
+        return text.rsplit("Thought Process", 1)[-1].strip()
+    if text.startswith("Thinking"):
+        return ""
+    return text
 
 
 def _cut_footer(text: str) -> str:
@@ -204,7 +190,7 @@ async def _ensure_session() -> CDPSession:
                 _zai_session = None
                 _zai_initialized = False
 
-        session = CDPSession(headless=True, engine="chrome")
+        session = CDPSession(headless=True)
         await session.start()
         await session.navigate(ZAI_BASE_URL)
         await _wait_for_idle(session)
@@ -244,14 +230,20 @@ async def _run_browser(
                 timeout=0.5,
             )
             try:
-                body = await session.evaluate_js("document.body.innerText || ''")
+                # Prefer the dedicated assistant node; fall back to a body scrape
+                # when the SPA markup changes.
+                node = await session.evaluate_js(_ASSISTANT_TEXT_JS)
+                if not isinstance(node, str) or not node.strip():
+                    body = await session.evaluate_js("document.body.innerText || ''")
+                    node = _extract_reply(body, prompt) if isinstance(body, str) else ""
+                body = node
             except Exception:
                 body = ""
             if isinstance(body, str):
-                body_len = len(body)
-                reply = _extract_reply(body, prompt)
+                body_len = max(body_len, len(body))
+                reply = _strip_reasoning(body)
                 if reply and reply != current:
-                    delta = reply[len(current):]
+                    delta = reply[len(current) :]
                     if delta:
                         output.put(("delta", delta))
                         current = reply
@@ -319,81 +311,11 @@ def _stream_conversation(
         raise IOError(f"Z.ai request failed: {last_error}")
 
 
-class Completions(BaseCompletions):
-    def __init__(self, client: "Zai"):
-        self._client = client
+class Completions(BrowserStreamCompletions):
+    """Completions for Zai, driven through the browser session."""
 
-    def create(
-        self,
-        *,
-        model: str,
-        messages: List[Dict[str, str]],
-        max_tokens: Optional[int] = None,
-        stream: bool = False,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        timeout: Optional[int] = None,
-        proxies: Optional[dict] = None,
-        tools: ToolList = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
-        **kwargs: Any,
-    ) -> Any:
-        del max_tokens, temperature, top_p, proxies, tools, tool_choice, kwargs
-        request_id = f"chatcmpl-{uuid.uuid4()}"
-        created_time = int(time.time())
-        actual_timeout = timeout or self._client.timeout
-
-        if stream:
-            return self._create_stream(request_id, created_time, model, messages, actual_timeout)
-        return self._create_non_stream(request_id, created_time, model, messages, actual_timeout)
-
-    def _create_stream(
-        self,
-        request_id: str,
-        created_time: int,
-        model: str,
-        messages: List[Dict[str, Any]],
-        timeout: int,
-    ) -> Generator[ChatCompletionChunk, None, None]:
-        for delta_text in _stream_conversation(messages, timeout):
-            yield ChatCompletionChunk(
-                id=request_id,
-                choices=[
-                    Choice(
-                        index=0,
-                        delta=ChoiceDelta(content=delta_text, role="assistant"),
-                        finish_reason=None,
-                    )
-                ],
-                created=created_time,
-                model=model,
-            )
-        yield ChatCompletionChunk(
-            id=request_id,
-            choices=[Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")],
-            created=created_time,
-            model=model,
-        )
-
-    def _create_non_stream(
-        self,
-        request_id: str,
-        created_time: int,
-        model: str,
-        messages: List[Dict[str, Any]],
-        timeout: int,
-    ) -> ChatCompletion:
-        content = "".join(_stream_conversation(messages, timeout))
-        message = ChatCompletionMessage(role="assistant", content=content)
-        choice = Choice(index=0, message=message, finish_reason="stop")
-        usage = CompletionUsage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
-        return ChatCompletion(
-            id=request_id,
-            choices=[choice],
-            created=created_time,
-            model=model,
-            usage=usage,
-        )
+    def _stream_conversation(self, messages: List[Dict[str, Any]], timeout: int):
+        return _stream_conversation(messages, timeout)
 
 
 class Chat(BaseChat):

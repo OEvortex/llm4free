@@ -1,7 +1,9 @@
+"""Shared response structures and helpers for OpenAI-compatible providers."""
+
 import time
 import uuid
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union, cast
+from typing import Any, Dict, List, Optional
 
 from llm4free.llm.pydantic_imports import BaseModel, Field, StrictInt, StrictStr
 
@@ -127,83 +129,6 @@ class ModelList(BaseModel):
 
     data: List[ModelData]
     object: StrictStr = "list"
-
-
-# @dataclass
-# class EmbeddingData(BaseModel):
-#     """Single embedding data."""
-#     embedding: List[float]
-#     index: int
-#     object: str = "embedding"
-
-# @dataclass
-# class EmbeddingResponse(BaseModel):
-#     """OpenAI embeddings response."""
-#     data: List[EmbeddingData]
-#     model: str
-#     usage: CompletionUsage
-#     object: str = "list"
-
-# @dataclass
-# class FineTuningJob(BaseModel):
-#     """OpenAI fine-tuning job."""
-#     id: str
-#     model: str
-#     created_at: int
-#     status: str
-#     training_file: str
-#     hyperparameters: Dict[str, Any]
-#     object: str = "fine_tuning.job"
-#     finished_at: Optional[int] = None
-#     validation_file: Optional[str] = None
-#     trained_tokens: Optional[int] = None
-#     result_files: Optional[List[str]] = None
-#     organization_id: Optional[str] = None
-
-# @dataclass
-# class FineTuningJobList(BaseModel):
-#     """OpenAI fine-tuning job list response."""
-#     data: List[FineTuningJob]
-#     object: str = "list"
-#     has_more: bool = False
-
-# @dataclass
-# class File(BaseModel):
-#     """OpenAI file."""
-#     id: str
-#     bytes: int
-#     created_at: int
-#     filename: str
-#     purpose: str
-#     object: str = "file"
-#     status: str = "uploaded"
-#     status_details: Optional[str] = None
-
-# @dataclass
-# class FileList(BaseModel):
-#     """OpenAI file list response."""
-#     data: List[File]
-#     object: str = "list"
-
-# @dataclass
-# class DeletedObject(BaseModel):
-#     """OpenAI deleted object response."""
-#     id: str
-#     object: str = "deleted_object"
-#     deleted: bool = True
-
-# @dataclass
-# class ImageData(BaseModel):
-#     """OpenAI generated image."""
-#     url: Optional[str] = None
-#     b64_json: Optional[str] = None
-#     revised_prompt: Optional[str] = None
-
-# @dataclass
-# class ImageResponse(BaseModel):
-#     """OpenAI image generation response."""
-#     data: List[ImageData]
-#     created: int = int(time.time())
 
 
 class ChatCompletion(BaseModel):
@@ -409,3 +334,30 @@ def count_tokens(text_or_messages: Any) -> int:
         return total
     else:
         return 0
+
+
+async def wait_for_page(session: Any, js_condition: str, timeout: float = 30.0) -> bool:
+    """Wait for a page-side condition using a single evaluate_js call.
+
+    The browser waits (requestAnimationFrame loop), not the client -- no
+    ``asyncio.sleep()`` on the Python side. Returns True when the condition
+    becomes true, False on timeout.
+    """
+    deadline_ms = int(timeout * 1000)
+    js = (
+        "(() => {"
+        "return new Promise(resolve => {"
+        "const start = Date.now();"
+        "const check = () => {"
+        "try { if (" + js_condition + ") resolve(true); } catch {}"
+        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
+        "else requestAnimationFrame(check);"
+        "};"
+        "check();"
+        "});"
+        "})()"
+    )
+    try:
+        return await session.evaluate_js(js)
+    except Exception:
+        return False

@@ -6,9 +6,8 @@ import concurrent.futures
 import hashlib
 import time
 import urllib.parse
-from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Union
+from typing import Any, Dict, List, Optional, Set
 from urllib import robotparser
 
 try:
@@ -25,48 +24,6 @@ except ImportError:
 
 from ..parsers import ParserRegistry
 from .scout import Scout
-
-
-@dataclass
-class CrawlConfig:
-    """Configuration for the crawler."""
-
-    max_pages: int = 1000
-    max_depth: int = 10
-    delay: float = 0.5
-    obey_robots: bool = True
-    crawl_subdomains: bool = True
-    max_workers: int = 10
-    timeout: int = 30
-    retry_attempts: int = 3
-    include_external_links: bool = False
-    extract_metadata: bool = True
-    extract_structured_data: bool = True
-    extract_semantic_content: bool = True
-
-
-@dataclass
-class PageData:
-    """Comprehensive page data for LLM training."""
-
-    url: str
-    title: str
-    text: str
-    clean_text: str
-    markdown_text: str
-    links: List[str]
-    internal_links: List[str]
-    external_links: List[str]
-    metadata: Dict[str, Any]
-    structured_data: Dict[str, Any]
-    semantic_content: Dict[str, Any]
-    headers: Dict[str, str]
-    status_code: int
-    content_type: str
-    language: str
-    timestamp: str
-    depth: int
-    word_count: int
 
 
 class ScoutCrawler:

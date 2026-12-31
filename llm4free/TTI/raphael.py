@@ -1,14 +1,12 @@
 import base64
 import json
-import random
 import time
 import uuid
-from typing import Any, Optional
-
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
+from typing import Optional
 
 from llm4free.AIbase import SimpleModelList
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.image_hosting import upload_image_with_fallback
@@ -275,11 +273,17 @@ class RaphaelAI(TTICompatibleProvider):
         headed: bool = False,
         harvest_timeout: int = 120,
     ) -> "RaphaelAI":
-        from llm4free.Extra.cookie_harvester import CookieHarvester
+        from llm4free.browser_requests.cdp import harvest_cookies
 
-        ch = CookieHarvester(headed=headed, timeout=harvest_timeout)
-        ch.harvest(url, wait=10.0, domain_filter=["raphael.app"])
-        session = ch.to_requests_session()
+        cookies = harvest_cookies(
+            url,
+            domains=["raphael.app"],
+            headless=not headed,
+            timeout=harvest_timeout,
+            wait=10.0,
+        )
+        session = requests.Session()
+        session.cookies.update(cookies)
         return cls(session=session)
 
     @property

@@ -8,7 +8,7 @@ from functools import cached_property
 from itertools import cycle, islice
 from random import choice
 from time import sleep, time
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 from llm4free.browser_requests._http import compat as curl_cffi
 

@@ -89,6 +89,7 @@ nav:
       - HTTP Client: http.md
       - Contributing: contributing.md
       - Provider Development: provider-development.md
+      - API-Key Providers: auth-providers.md
   - Deployment:
       - Docker: DOCKER.md
       - Deployment: deployment.md

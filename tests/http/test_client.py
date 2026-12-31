@@ -30,7 +30,14 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0) or 0)
         return self.rfile.read(length) if length else b""
 
-    def _send(self, code: int, body: bytes, ctype: str = "text/plain", extra: dict | None = None, chunked: bool = False) -> None:
+    def _send(
+        self,
+        code: int,
+        body: bytes,
+        ctype: str = "text/plain",
+        extra: dict | None = None,
+        chunked: bool = False,
+    ) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         for k, v in (extra or {}).items():
@@ -65,7 +72,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, str(self._handled).encode())
         elif path == "/link":
             self._send(
-                200, b"ok",
+                200,
+                b"ok",
                 extra={"Link": '</echo?page=2>; rel="next", </echo?page=9>; rel="last"'},
             )
         elif path == "/two":
@@ -182,7 +190,11 @@ def test_post_form_and_multipart(server):
         assert form.json()["ctype"] == "application/x-www-form-urlencoded"
         assert "k=v" in form.json()["body"]
 
-        mp = c.post(f"{server}/echo", files={"upl": ("f.txt", b"file-bytes", "text/plain")}, data={"field": "1"})
+        mp = c.post(
+            f"{server}/echo",
+            files={"upl": ("f.txt", b"file-bytes", "text/plain")},
+            data={"field": "1"},
+        )
         assert "multipart/form-data" in mp.json()["ctype"]
         assert "file-bytes" in mp.json()["body"]
         assert 'name="field"' in mp.json()["body"]
@@ -253,7 +265,9 @@ def test_async_post_json(server):
     async def main():
         async with AsyncClient() as ac:
             r = await ac.post(f"{server}/echo", json={"x": 1})
-            return r.status_code, json.loads((await r.aread()).decode() and (await r.ajson())["body"])
+            return r.status_code, json.loads(
+                (await r.aread()).decode() and (await r.ajson())["body"]
+            )
 
     code, sent = _run(main())
     assert code == 200
@@ -287,10 +301,10 @@ def test_seam_stdlib_by_default():
 
 
 def test_seam_impersonate_routes_to_optional_backend():
+    import primp  # noqa: F401  (available in this env)
+
     from llm4free.browser_requests._http.transport import get_sync_transport
     from llm4free.browser_requests._http.transport.impersonation import PrimpImpersonationTransport
-
-    import primp  # noqa: F401  (available in this env)
 
     assert isinstance(get_sync_transport("chrome124"), PrimpImpersonationTransport)
     # a broken/absent primp install degrades transparently to the stdlib engine
@@ -407,7 +421,10 @@ def _start_socks5_relay() -> tuple[str, threading.Event]:
 
         t1 = threading.Thread(target=forward, args=(a, b), daemon=True)
         t2 = threading.Thread(target=forward, args=(b, a), daemon=True)
-        t1.start(); t2.start(); t1.join(); t2.join()
+        t1.start()
+        t2.start()
+        t1.join()
+        t2.join()
 
     threading.Thread(target=relay, daemon=True).start()
     ready.wait(2)
@@ -485,7 +502,11 @@ def test_compat_per_call_impersonate_routes_to_primp(server):
 
 def test_compat_exception_aliases_exist():
     from llm4free.browser_requests._http import compat
-    from llm4free.browser_requests._http.exceptions import CurlError, RequestException, RequestsError
+    from llm4free.browser_requests._http.exceptions import (
+        CurlError,
+        RequestException,
+        RequestsError,
+    )
 
     assert CurlError is RequestException is RequestsError
     assert hasattr(compat.exceptions, "Timeout")
@@ -531,8 +552,9 @@ def test_response_links(server):
 # --- event hooks -----------------------------------------------------------
 def test_event_hooks_fire(server):
     seen: dict[str, list] = {"request": [], "response": []}
-    with Client(event_hooks={"request": [seen["request"].append],
-                             "response": [seen["response"].append]}) as c:
+    with Client(
+        event_hooks={"request": [seen["request"].append], "response": [seen["response"].append]}
+    ) as c:
         c.get(f"{server}/echo")
     assert len(seen["request"]) == 1
     assert len(seen["response"]) == 1
@@ -574,7 +596,7 @@ def test_digest_auth_challenge_retry(server):
     header = r.text
     assert header.startswith("Digest ")
     assert 'nonce="dcd98b71"' in header
-    assert "uri=" in header and "response=" in header and 'qop=auth' in header
+    assert "uri=" in header and "response=" in header and "qop=auth" in header
 
 
 # --- proxy resolution (per-request > mount > client > env) ------------------
@@ -603,6 +625,24 @@ def test_trust_env_proxy_and_no_proxy(monkeypatch):
     c.close()
 
 
+def test_proxy_credentials_are_percent_decoded():
+    """A quoted credential must reach the wire unquoted.
+
+    ``ProxyManager`` builds ``http://<quote(cred)>:1@host:port``; the base64
+    padding stays ``%3D%3D`` or the proxy answers 407.
+    """
+    from llm4free.browser_requests._http.transport.base import ProxyInfo
+
+    info = ProxyInfo.parse("http://abc%3D%3D:1@10.0.0.1:8081")
+    assert info.username == "abc=="
+    assert info.password == "1"
+    assert info.host == "10.0.0.1" and info.port == 8081
+
+    # No percent-encoding present -> unchanged.
+    plain = ProxyInfo.parse("http://user:pass@10.0.0.2:3128")
+    assert plain.username == "user" and plain.password == "pass"
+
+
 # --- auth/netconfig units (no I/O) -----------------------------------------
 def test_netrc_auth_parses(monkeypatch, tmp_path):
     from llm4free.browser_requests._http.netconfig import netrc_auth
@@ -624,5 +664,3 @@ def test_no_proxy_match(monkeypatch):
     assert not no_proxy_match("c.net")
     monkeypatch.setenv("NO_PROXY", "*")
     assert no_proxy_match("anything")
-
-

@@ -61,9 +61,7 @@ TOOLS = [
             "description": "Get the current weather for a city.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "city": {"type": "string", "description": "City name"}
-                },
+                "properties": {"city": {"type": "string", "description": "City name"}},
                 "required": ["city"],
             },
         },
@@ -131,8 +129,10 @@ how to execute the tool and send the result back.
 ```python
 from llm4free.AIbase import Tool
 
+
 def get_weather(city: str, unit: str = "celsius") -> str:
     return f"Weather in {city}: 22 degrees {unit}, sunny"
+
 
 weather_tool = Tool(
     name="get_weather",
@@ -162,9 +162,7 @@ weather_tool = {
         "description": "Get the current weather for a city.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "city": {"type": "string", "description": "City name."}
-            },
+            "properties": {"city": {"type": "string", "description": "City name."}},
             "required": ["city"],
         },
     },
@@ -377,7 +375,7 @@ JSON string; parse it with `json.loads`.
 ### Native tool support (OpenRouter)
 
 ```python
-from llm4free.llm.Auth.openrouter import OpenRouter
+from llm4free.llm.Auth import OpenRouter
 
 ai = OpenRouter(api_key="sk-or-...")
 response = ai.chat.completions.create(

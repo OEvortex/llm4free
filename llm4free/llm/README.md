@@ -8,7 +8,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-    <img src="https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square" alt="License: Apache-2.0">
+    <img src="https://img.shields.io/badge/License-LLM4Free-blue?style=flat-square" alt="License: LLM4Free">
     <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome">
   </p>
 
@@ -49,14 +49,12 @@ live in `llm4free.llm.Auth` and are also re-exported from `llm4free.llm`.
 | PiAI | `PiAI` | `inflection_3_pi` |
 | Toolbaz | `Toolbaz` | `toolbaz-v5`, `gpt-5`, `gpt-4o-latest`, `gemini-3.6-flash`, `deepseek-v3`, `Llama-4-Maverick`, `L3-70B-Euryale-v2.1` |
 | TypliAI | `TypliAI` | `openai/gpt-4o-mini`, `anthropic/claude-sonnet-5-pro` |
-| WiseCat | `WiseCat` | `chat-model-small` (also accepted as `WiseCat/chat-model-small`) |
 | NoteGPT | `NoteGPT` | `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3`, `TA/deepseek-ai/DeepSeek-R1` |
 
 ### API key required (`llm4free.llm.Auth`)
 
 | Provider | Class | Constructor |
 |----------|-------|-------------|
-| AI4Chat | `AI4Chat` | `AI4Chat(api_key=..., model="gpt-5.2")` |
 | Cerebras | `Cerebras` | `Cerebras(api_key=...)` |
 | DeepAI | `DeepAI` | `DeepAI(api_key=...)` |
 | DeepInfra | `DeepInfra` | `DeepInfra(api_key=...)` |

@@ -10,22 +10,10 @@ from time import sleep
 from typing import Any, Optional, Tuple, Union
 
 from colorama import Fore
-from llm4free.browser_requests._http.compat import Session
 from tqdm import tqdm
 
+from llm4free.browser_requests._http.compat import Session
 from llm4free.litagent import LitAgent
-try:
-    try:
-        from llm4free.swiftcli import CLI, option, argument  # type: ignore
-    except Exception:
-        raise ImportError("swiftcli is required for this CLI")
-except Exception:
-    class CLI:
-        def __init__(self,*a,**k): pass
-        def command(self,*a,**k): return lambda f: f
-        def run(self): pass
-    option = lambda *a, **k: (lambda f: f)
-    argument = lambda *a, **k: (lambda f: f)
 from llm4free.version import __prog__
 
 # Define cache directory using tempfile
@@ -926,39 +914,3 @@ def confirm_from_user(message, default=False):
             return valid[choice]
         else:
             print("Please respond with 'yes' or 'no' (or 'y' or 'n').")
-
-
-# Create CLI app
-app = CLI(name="ytdownloader", help="YouTube Video Downloader CLI")
-
-
-@app.command()
-@option("--author", help="Specify video author/channel")
-@option("--timeout", type=int, default=30, help="HTTP request timeout")
-@option("--confirm", is_flag=True, help="Confirm before downloading")
-@option("--unique", is_flag=True, help="Ignore previously downloaded media")
-@option("--thread", type=int, default=0, help="Thread download process")
-@option("--format", default="mp4", help="Download format (mp4/mp3)")
-@option("--quality", default="auto", help="Video quality")
-@option("--limit", type=int, default=1, help="Total videos to download")
-@option("--keyword", help="Filter videos by keyword")
-@argument("query", help="Video name or YouTube link")
-def download(query, author, timeout, confirm, unique, thread, format, quality, limit, keyword):
-    """Download YouTube videos with advanced options"""
-
-    # Create handler with parsed arguments
-    handler = Handler(
-        query=query, author=author, timeout=timeout, confirm=confirm, unique=unique, thread=thread
-    )
-
-    # Run download process
-    handler.auto_save(format=format, quality=quality, limit=limit, keyword=keyword)
-
-
-# Replace get_args function with swiftcli's argument parsing
-def main():
-    app.run()
-
-
-if __name__ == "__main__":
-    main()

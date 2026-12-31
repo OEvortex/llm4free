@@ -251,10 +251,7 @@ class Search:
 
     # -- discovery ---------------------------------------------------- #
     def _by_id(self) -> Dict[str, Type[Any]]:
-        return {
-            _ENGINE_IDS.get(name, _normalize(name)): cls
-            for name, cls in _registry().items()
-        }
+        return {_ENGINE_IDS.get(name, _normalize(name)): cls for name, cls in _registry().items()}
 
     @staticmethod
     def _ordered_ids(by_id: Dict[str, Type[Any]]) -> List[str]:
@@ -358,7 +355,9 @@ class Search:
             "max_results": max_results,
             **extra,
         }
-        payload = {key: value for key, value in values.items() if key in accepted and value is not None}
+        payload = {
+            key: value for key, value in values.items() if key in accepted and value is not None
+        }
         if "keywords" in payload and "query" in payload:
             payload.pop("query")
         return method(**payload)
@@ -452,8 +451,7 @@ class Search:
         normalized_category = category.lower()
         if normalized_category not in _CATEGORIES:
             raise ValueError(
-                f"Unknown search category {category!r}. "
-                f"Choose from: {', '.join(_CATEGORIES)}"
+                f"Unknown search category {category!r}. Choose from: {', '.join(_CATEGORIES)}"
             )
 
         explicit = engine is not None and _normalize(str(engine)) not in ("", "auto")
@@ -489,7 +487,9 @@ class Search:
                 )
             except NotImplementedError as exc:
                 if explicit:
-                    raise ValueError(f"{engine_id} does not implement {normalized_category}") from exc
+                    raise ValueError(
+                        f"{engine_id} does not implement {normalized_category}"
+                    ) from exc
                 errors.append(f"{engine_id}: unsupported")
                 continue
             except Exception as exc:

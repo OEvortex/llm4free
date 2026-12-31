@@ -2,7 +2,6 @@
 Async utilities for temporary email generation
 """
 
-import asyncio
 from typing import Dict, List, Optional, Tuple
 
 from litprinter import ic
@@ -109,46 +108,3 @@ class AsyncTempMailHelper:
         if self.api:
             await self.api.close()
             self.api = None
-
-
-async def get_temp_email(
-    alias: Optional[str] = None, domain: Optional[str] = None
-) -> Tuple[str, AsyncTempMailHelper]:
-    """
-    Get a temporary email address asynchronously
-
-    Args:
-        alias: Optional alias for the email
-        domain: Optional domain for the email
-
-    Returns:
-        Tuple containing the email address and the TempMail helper instance
-    """
-    helper = AsyncTempMailHelper()
-    email, _ = await helper.create(alias, domain)
-    return email, helper
-
-
-async def wait_for_message(
-    helper: AsyncTempMailHelper, timeout: int = 60, check_interval: int = 5
-) -> Optional[Dict]:
-    """
-    Wait for a message to arrive in the inbox
-
-    Args:
-        helper: The TempMail helper instance
-        timeout: Maximum time to wait in seconds
-        check_interval: Time between checks in seconds
-
-    Returns:
-        The first message if one arrives, None otherwise
-    """
-    start_time = asyncio.get_event_loop().time()
-
-    while asyncio.get_event_loop().time() - start_time < timeout:
-        messages = await helper.get_messages()
-        if messages:
-            return messages[0]
-        await asyncio.sleep(check_interval)
-
-    return None

@@ -14,16 +14,16 @@ Features:
 Reference: https://kittenml-kittentts-demo.hf.space
 """
 
-import json
 import tempfile
 from typing import Any, Optional, cast
 
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as requests
 from llm4free.litagent import LitAgent
 from llm4free.TTS.base import BaseTTSProvider
+from llm4free.TTS.utils import download_audio
 
 
 class KittenTTS(BaseTTSProvider):
@@ -41,21 +41,25 @@ class KittenTTS(BaseTTSProvider):
 
     required_auth = False
 
-    # Supported models
+    # Supported models (space exposes these model ids)
     SUPPORTED_MODELS = [
-        "nano",  # 15M - Fastest
-        "micro",  # 40M - Balanced
-        "mini",  # 80M - Best Quality
+        "kitten-tts-2",  # default
+        "mini-2",
+        "nano-2",
+        "pico-2",
+        "mini-0.8",
     ]
 
     # Model name mapping for Gradio API
     MODEL_NAMES = {
-        "nano": "Nano (15M - Fastest)",
-        "micro": "Micro (40M - Balanced)",
-        "mini": "Mini (80M - Best Quality)",
+        "kitten-tts-2": "kitten-tts-2",
+        "mini-2": "mini-2",
+        "nano-2": "nano-2",
+        "pico-2": "pico-2",
+        "mini-0.8": "mini-0.8",
     }
 
-    # Supported voices
+    # Supported voices (display name -> Gradio voice id)
     SUPPORTED_VOICES = [
         "Bella",
         "Jasper",
@@ -65,7 +69,29 @@ class KittenTTS(BaseTTSProvider):
         "Hugo",
         "Kiki",
         "Leo",
+        "Saoirse",
+        "Maeve",
+        "Alfred",
+        "Dante",
     ]
+
+    VOICE_IDS = {
+        "Bella": "bella_en",
+        "Jasper": "jasper_en",
+        "Luna": "luna_en",
+        "Bruno": "bruno_en",
+        "Rosie": "rosie_en",
+        "Hugo": "hugo_en",
+        "Kiki": "kiki_en",
+        "Leo": "leo_en",
+        "Saoirse": "saoirse_en",
+        "Maeve": "maeve_en",
+        "Alfred": "alfred_en",
+        "Dante": "dante_en",
+    }
+
+    # Voice used as the ``language`` filter argument by the Gradio endpoint
+    SUPPORTED_LANGUAGES = ["all", "en"]
 
     # Supported formats
     SUPPORTED_FORMATS = ["wav"]
@@ -73,6 +99,8 @@ class KittenTTS(BaseTTSProvider):
     # Gradio API endpoint
     BASE_URL = "https://kittenml-kittentts-demo.hf.space"
     SYNTHESIZE_ENDPOINT = f"{BASE_URL}/gradio_api/call/synthesize"
+    GRADIO_ENDPOINT = SYNTHESIZE_ENDPOINT
+    provider_label = "KittenTTS"
 
     def __init__(
         self,
@@ -101,7 +129,7 @@ class KittenTTS(BaseTTSProvider):
             self.session.proxies.update(cast(Any, proxies))
 
         # Set defaults
-        self.default_model = "micro"
+        self.default_model = "kitten-tts-2"
         self.default_voice = "Jasper"
         self.default_format = "wav"
         self.default_speed = 1.0
@@ -162,15 +190,18 @@ class KittenTTS(BaseTTSProvider):
             )
 
         try:
-            # Get Gradio model name
+            # Get Gradio model name and voice id
             model_name = self.MODEL_NAMES[model]
+            voice_id = self.VOICE_IDS.get(voice, voice)
+            language = kwargs.get("language", "all")
 
             # Step 1: Submit TTS request to get event_id
             event_id = self._submit_synthesis(
                 text=text,
                 model_name=model_name,
-                voice=voice,
+                voice_id=voice_id,
                 speed=speed,
+                language=language,
                 verbose=verbose,
             )
 
@@ -184,7 +215,7 @@ class KittenTTS(BaseTTSProvider):
                 ic(f"Audio URL received: {audio_url}")
 
             # Step 3: Download audio file
-            audio_data = self._download_audio(audio_url, verbose=verbose)
+            audio_data = download_audio(self, audio_url)
 
             # Save to temp file
             filename = tempfile.NamedTemporaryFile(
@@ -211,8 +242,9 @@ class KittenTTS(BaseTTSProvider):
         self,
         text: str,
         model_name: str,
-        voice: str,
+        voice_id: str,
         speed: float,
+        language: str = "all",
         verbose: bool = False,
     ) -> str:
         """
@@ -221,14 +253,15 @@ class KittenTTS(BaseTTSProvider):
         Args:
             text (str): Text to synthesize
             model_name (str): Gradio model name
-            voice (str): Voice preset name
+            voice_id (str): Gradio voice id (e.g. ``bella_en``)
             speed (float): Speech speed
+            language (str): Language filter (``all`` or a locale code)
             verbose (bool): Print debug info
 
         Returns:
             str: Event ID for polling results
         """
-        payload = {"data": [text, model_name, voice, speed]}
+        payload = {"data": [text, model_name, voice_id, speed, language]}
 
         response = self.session.post(
             self.SYNTHESIZE_ENDPOINT,
@@ -246,80 +279,6 @@ class KittenTTS(BaseTTSProvider):
             )
 
         return event_id
-
-    def _get_result(self, event_id: str, verbose: bool = False) -> str:
-        """
-        Poll for synthesis result using SSE stream.
-
-        Args:
-            event_id (str): Event ID from submission
-            verbose (bool): Print debug info
-
-        Returns:
-            str: URL of generated audio file
-        """
-        result_url = f"{self.BASE_URL}/gradio_api/call/synthesize/{event_id}"
-
-        response = self.session.get(
-            result_url,
-            headers={"Accept": "text/event-stream"},
-            timeout=self.timeout,
-            stream=True,
-        )
-        response.raise_for_status()
-
-        # Parse SSE events
-        audio_url = None
-        for line in response.iter_lines():
-            if not line:
-                continue
-
-            line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-
-            if line_str.startswith("data:"):
-                data_str = line_str[5:].strip()
-                if data_str and data_str != "[null]":
-                    try:
-                        data = json.loads(data_str)
-                        if isinstance(data, list) and len(data) > 0:
-                            file_data = data[0]
-                            if isinstance(file_data, dict):
-                                # Extract URL from file data
-                                audio_url = file_data.get("url")
-                                if not audio_url and "path" in file_data:
-                                    audio_url = (
-                                        f"{self.BASE_URL}/gradio_api/file={file_data['path']}"
-                                    )
-                                break
-                    except json.JSONDecodeError:
-                        continue
-
-        if not audio_url:
-            raise exceptions.FailedToGenerateResponseError(
-                "No audio URL found in KittenTTS response"
-            )
-
-        return audio_url
-
-    def _download_audio(self, url: str, verbose: bool = False) -> bytes:
-        """
-        Download audio file from URL.
-
-        Args:
-            url (str): Audio file URL
-            verbose (bool): Print debug info
-
-        Returns:
-            bytes: Audio file content
-        """
-        # Handle relative URLs
-        if url.startswith("/"):
-            url = f"{self.BASE_URL}{url}"
-
-        response = self.session.get(url, timeout=self.timeout)
-        response.raise_for_status()
-
-        return response.content
 
     def get_available_models(self) -> dict[str, str]:
         """

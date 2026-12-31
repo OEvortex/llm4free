@@ -42,8 +42,7 @@ providers = client.list_providers()
 
 # Chat with auto-failover
 response = client.chat.completions.create(
-    model="gpt-4o",
-    messages=[{"role": "user", "content": "Hello"}]
+    model="gpt-4o", messages=[{"role": "user", "content": "Hello"}]
 )
 ```
 
@@ -139,7 +138,7 @@ client = Client(api_keys_file="keys.json")
 # Client handles model name mapping across providers
 response = client.chat.completions.create(
     model="gpt-4o",  # Maps to available provider/model
-    messages=[...]
+    messages=[...],
 )
 ```
 
@@ -155,10 +154,10 @@ response = client.chat.completions.create(
             "function": {
                 "name": "get_weather",
                 "description": "Get weather information",
-                "parameters": {...}
-            }
+                "parameters": {...},
+            },
         }
-    ]
+    ],
 )
 ```
 
@@ -178,10 +177,7 @@ except Exception as e:
     # Client provides detailed error messages
     print(f"Error: {e}")
     # Try fallback provider
-    response = client.chat.completions.create(
-        model="alternative-model",
-        messages=...
-    )
+    response = client.chat.completions.create(model="alternative-model", messages=...)
 ```
 
 ## Integration Points

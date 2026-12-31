@@ -4,9 +4,8 @@ import time
 import uuid
 from typing import Any, Dict, Generator, List, Optional, Union, cast
 
-from llm4free.browser_requests._http.exceptions import RequestsError
 from llm4free.browser_requests._http.compat import Session
-
+from llm4free.browser_requests._http.exceptions import RequestsError
 from llm4free.litagent import LitAgent
 
 # Import base classes and utility structures

@@ -75,14 +75,14 @@ These are static methods on `Client`:
 ```python
 from llm4free import Client
 
-print(Client.get_chat_providers())         # all chat providers
-print(Client.get_free_chat_providers())    # chat providers without auth
-print(Client.get_image_providers())        # all image providers
+print(Client.get_chat_providers())  # all chat providers
+print(Client.get_free_chat_providers())  # chat providers without auth
+print(Client.get_image_providers())  # all image providers
 print(Client.get_free_image_providers())
-print(Client.get_tts_providers())          # all TTS providers
+print(Client.get_tts_providers())  # all TTS providers
 print(Client.get_free_tts_providers())
-print(Client.get_audio_providers())        # alias of get_tts_providers()
-print(Client.get_free_audio_providers())   # alias of get_free_tts_providers()
+print(Client.get_audio_providers())  # alias of get_tts_providers()
+print(Client.get_free_audio_providers())  # alias of get_free_tts_providers()
 ```
 
 ### Chat Completions
@@ -109,18 +109,20 @@ for chunk in client.chat.completions.create(
 response = client.chat.completions.create(
     model="auto",
     messages=[{"role": "user", "content": "What is the weather in Paris?"}],
-    tools=[{
-        "type": "function",
-        "function": {
-            "name": "get_weather",
-            "description": "Get the current weather for a city",
-            "parameters": {
-                "type": "object",
-                "properties": {"location": {"type": "string"}},
-                "required": ["location"],
+    tools=[
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"location": {"type": "string"}},
+                    "required": ["location"],
+                },
             },
-        },
-    }],
+        }
+    ],
 )
 ```
 

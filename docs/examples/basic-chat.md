@@ -25,16 +25,24 @@ from llm4free.client import Client
 
 # Let the client pick any working provider/model
 client = Client(print_provider_info=True)
-print(client.chat.completions.create(
-    model="auto",
-    messages=[{"role": "user", "content": "Tell me a fun fact about space."}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="auto",
+        messages=[{"role": "user", "content": "Tell me a fun fact about space."}],
+    )
+    .choices[0]
+    .message.content
+)
 
 # Force a specific provider/model
-print(client.chat.completions.create(
-    model="Gemini/gemini-3.6-flash",
-    messages=[{"role": "user", "content": "Hello!"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="Gemini/gemini-3.6-flash",
+        messages=[{"role": "user", "content": "Hello!"}],
+    )
+    .choices[0]
+    .message.content
+)
 print(client.chat.completions.last_provider)  # which provider was used
 ```
 
@@ -76,10 +84,14 @@ problem-solving, language understanding, and visual perception...
 from llm4free.llm.gemini import Gemini
 
 client = Gemini()
-print(client.chat.completions.create(
-    model="gemini-3.6-flash",
-    messages=[{"role": "user", "content": "Hello!"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="gemini-3.6-flash",
+        messages=[{"role": "user", "content": "Hello!"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 ### Toolbaz (free)
@@ -88,10 +100,14 @@ print(client.chat.completions.create(
 from llm4free.llm.toolbaz import Toolbaz
 
 client = Toolbaz()
-print(client.chat.completions.create(
-    model="toolbaz-v5",
-    messages=[{"role": "user", "content": "Hello!"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="toolbaz-v5",
+        messages=[{"role": "user", "content": "Hello!"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 ### ChatJimmy (free)
@@ -100,22 +116,30 @@ print(client.chat.completions.create(
 from llm4free.llm.chatjimmy import ChatJimmy
 
 client = ChatJimmy()
-print(client.chat.completions.create(
-    model="llama3.1-8B",
-    messages=[{"role": "user", "content": "Hello!"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="llama3.1-8B",
+        messages=[{"role": "user", "content": "Hello!"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 ### Groq (API key)
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-key")
-print(client.chat.completions.create(
-    model="llama-3.3-70b-versatile",
-    messages=[{"role": "user", "content": "Explain machine learning simply"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[{"role": "user", "content": "Explain machine learning simply"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 ### DeepInfra (API key)
@@ -124,10 +148,14 @@ print(client.chat.completions.create(
 from llm4free.llm.Auth.deepinfra import DeepInfra
 
 client = DeepInfra(api_key="your-deepinfra-key")
-print(client.chat.completions.create(
-    model="meta-llama/Meta-Llama-3.1-8B-Instruct",
-    messages=[{"role": "user", "content": "What is Python?"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="meta-llama/Meta-Llama-3.1-8B-Instruct",
+        messages=[{"role": "user", "content": "What is Python?"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 > [!NOTE]
@@ -187,16 +215,24 @@ Forget provider names — let `Client` pick one and auto-fail over. Pass `model=
 from llm4free.client import Client
 
 client = Client(print_provider_info=True)
-print(client.chat.completions.create(
-    model="auto",
-    messages=[{"role": "user", "content": "Tell me a fun fact about space."}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="auto",
+        messages=[{"role": "user", "content": "Tell me a fun fact about space."}],
+    )
+    .choices[0]
+    .message.content
+)
 
 # Force a specific provider/model
-print(client.chat.completions.create(
-    model="Gemini/gemini-3.6-flash",
-    messages=[{"role": "user", "content": "Hello!"}],
-).choices[0].message.content)
+print(
+    client.chat.completions.create(
+        model="Gemini/gemini-3.6-flash",
+        messages=[{"role": "user", "content": "Hello!"}],
+    )
+    .choices[0]
+    .message.content
+)
 ```
 
 See [client.md](../client.md) for the full reference and [streaming-responses.md](streaming-responses.md) for streaming.

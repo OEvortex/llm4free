@@ -1,6 +1,6 @@
 # 🎙️ LLM4Free Text-to-Speech (TTS)
 
-LLM4Free bundles 14 text-to-speech providers behind a shared, OpenAI-style base class. Each provider exposes:
+LLM4Free bundles 10 text-to-speech providers behind a shared, OpenAI-style base class. Each provider exposes:
 
 - `tts(text, voice=None, verbose=False, **kwargs)` — generate speech and return the path to a temporary audio file
 - `create_speech(input_text, model=None, voice=None, response_format=None, instructions=None, verbose=False)` — validate the parameters and delegate to `tts()`
@@ -14,15 +14,11 @@ Everything below is importable from `llm4free.TTS`.
 
 | Provider | Auth | Models | Example voices | Formats |
 |---|---|---|---|---|
-| `DeepgramTTS` | No | `aura-2` | `thalia`, `odysseus`, `athena`, `orion`, ... | mp3, opus, aac, flac, wav, pcm |
 | `ElevenlabsTTS` | Yes – `ELEVENLABS_API_KEY` or `api_key=` | `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_flash_v2`, `eleven_turbo_v2_5`, `eleven_turbo_v2`, `eleven_monolingual_v1` | `brian`, `alice`, `bill`, `charlotte`, `george`, ... | mp3, opus, aac, flac, wav, pcm |
-| `KittenTTS` | No | `nano`, `micro`, `mini` | `Bella`, `Jasper`, `Luna`, `Bruno`, ... | wav |
-| `LuxTTS` | No | `luxtts` | `default`, `male_1` | wav, mp3 |
+| `KittenTTS` | No | `kitten-tts-2`, `mini-2`, `nano-2`, `pico-2`, `mini-0.8` | `Bella`, `Jasper`, `Luna`, `Bruno`, ... | wav |
 | `MurfAITTS` | No | not validated (`SUPPORTED_MODELS = None`) | `Hazel`, `Marcus`, `Samantha`, `Natalie`, ... | mp3, wav |
-| `OpenAIFMTTS` | No | `gpt-4o-mini-tts`, `tts-1`, `tts-1-hd` | `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer` | mp3, opus, aac, flac, wav, pcm |
 | `ParlerTTS` | No | `parler-mini-v1`, `parler-large-v1` | driven by a text `description` | mp3, opus, aac, flac, wav, pcm |
 | `PocketTTS` | No | `pocket-tts`, `tts-1.6b` | `alba`, `fantine`, `Unmute - Gertrude`, ... | wav, mp3, aac, opus |
-| `QwenTTS` | No | `qwen3-tts` | `cherry`, `serena`, `ethan`, `vivian`, ... | mp3, opus, aac, flac, wav, pcm |
 | `SherpaTTS` | No | two voice-cloning models (see `SUPPORTED_MODELS`) | driven by `model_choice` + optional reference audio | mp3, opus, aac, flac, wav, pcm |
 | `StreamElements` | No | not validated | 100+ international voices (`Emma`, `Brian`, `Joanna`, `Takumi`, ...) | mp3, opus, aac, flac, wav, pcm |
 | `TTSAI` | No | `piper`, `vits`, `melotts`, `kitten-tts`, `kokoro`, `outetts`, `pocket-tts`, `ming-omni-tts` | model-dependent | wav, mp3 |
@@ -68,11 +64,11 @@ ElevenLabs also accepts a plain voice ID (anything not in `SUPPORTED_VOICES` is 
 ### Listing voices and models
 
 ```python
-from llm4free.TTS import DeepgramTTS, TTSAI
+from llm4free.TTS import TTSAI, KittenTTS
 
-deepgram = DeepgramTTS()
-print(deepgram.SUPPORTED_VOICES)
-print(deepgram.SUPPORTED_FORMATS)
+kitten = KittenTTS()
+print(kitten.SUPPORTED_VOICES)
+print(kitten.SUPPORTED_FORMATS)
 
 ttsai = TTSAI()
 print(ttsai.models.list())
@@ -81,19 +77,17 @@ print(ttsai.models.list())
 ## 🎛️ OpenAI-style interface
 
 ```python
-from llm4free.TTS import OpenAIFMTTS
+from llm4free.TTS import PocketTTS
 
-tts = OpenAIFMTTS()
+tts = PocketTTS()
 
 audio_file = tts.create_speech(
     "A short sentence.",
-    model="gpt-4o-mini-tts",
-    voice="coral",
-    response_format="mp3",
+    voice="alba",
 )
 tts.save_audio(audio_file, destination="output.mp3")
 
-for chunk in tts.stream_audio("Streamed audio.", voice="nova", chunk_size=2048):
+for chunk in tts.stream_audio("Streamed audio.", voice="alba", chunk_size=2048):
     # send chunk to a socket / file / player
     ...
 ```
@@ -109,10 +103,6 @@ for chunk in tts.stream_audio("Streamed audio.", voice="nova", chunk_size=2048):
 - Requires `api_key=` or the `ELEVENLABS_API_KEY` environment variable. Without a key no `xi-api-key` header is sent and the API rejects the request.
 - `tts()` uses `eleven_multilingual_v2` and voice `brian` by default.
 
-### DeepgramTTS
-
-- Uses the Aura-2 endpoint; voice names are lowercased and mapped to `aura-2-<voice>-en` when not found in `voice_mapping`.
-
 ### MurfAITTS
 
 - Voices map to MurfAI IDs (`Hazel` → `en-UK-hazel`, etc.).
@@ -123,14 +113,10 @@ for chunk in tts.stream_audio("Streamed audio.", voice="nova", chunk_size=2048):
 
 - No voice list; pass `description="..."` (and optionally `use_large=True`) to steer the speaker.
 
-### QwenTTS / SherpaTTS
+### SherpaTTS
 
 - Gradio-backed. Construct with `proxy="http://..."` (singular `proxy`, not `proxies`).
 - `SherpaTTS` ignores `voice`; select `model_choice=` and optionally `reference_audio_url=` / `reference_text=` for voice cloning.
-
-### LuxTTS
-
-- Accepts `reference_audio=<path>` in the constructor for voice cloning.
 
 ### PocketTTS
 
@@ -150,12 +136,12 @@ for chunk in tts.stream_audio("Streamed audio.", voice="nova", chunk_size=2048):
 Most constructors accept `proxies={"http": ..., "https": ...}`:
 
 ```python
-from llm4free.TTS import OpenAIFMTTS
+from llm4free.TTS import MurfAITTS
 
-tts = OpenAIFMTTS(proxies={"https": "http://proxy.example.com:8080"})
+tts = MurfAITTS(proxies={"https": "http://proxy.example.com:8080"})
 ```
 
-`ParlerTTS`, `QwenTTS`, and `SherpaTTS` take a single `proxy` string instead. `PocketTTS` accepts `proxies=` and forwards other arguments through `*args, **kwargs`.
+`ParlerTTS` and `SherpaTTS` take a single `proxy` string instead. `PocketTTS` accepts `proxies=` and forwards other arguments through `*args, **kwargs`.
 
 ## 🛡️ Error handling
 
@@ -174,23 +160,17 @@ Unsupported models, voices, or formats raise `ValueError` from the `validate_*` 
 
 ## ⏱️ Async support
 
-`llm4free.TTS` exports `AsyncBaseTTSProvider`, an abstract async counterpart with `create_speech`, `save_audio`, `stream_audio`, and `tts` coroutines. **There are no concrete async providers in the package yet**; subclass `AsyncBaseTTSProvider` and implement `async def tts(...)` if you need one.
+Every TTS provider is synchronous (`create_speech`, `stream_audio`, `tts`). Run them off the event loop with `asyncio.to_thread` and wrap the result in an async function:
 
 ```python
-from llm4free.TTS import AsyncBaseTTSProvider
+import asyncio
+from llm4free.TTS import ElevenlabsTTS
 
-class MyAsyncTTS(AsyncBaseTTSProvider):
-    default_model = "gpt-4o-mini-tts"
-    default_voice = "coral"
-    default_format = "mp3"
-    SUPPORTED_MODELS = ["gpt-4o-mini-tts"]
-    SUPPORTED_VOICES = ["coral"]
-    SUPPORTED_FORMATS = ["mp3"]
 
-    async def tts(self, text, **kwargs):
-        raise NotImplementedError
+async def speak(text: str) -> str:
+    return await asyncio.to_thread(ElevenlabsTTS().create_speech, input_text=text)
 ```
 
 ## 📄 License
 
-Part of the LLM4Free project — Apache-2.0.
+Part of the LLM4Free project — LLM4Free License (Apache-2.0 with additional terms). See the repository `LICENSE.md`.

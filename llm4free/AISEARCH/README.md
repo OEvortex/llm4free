@@ -63,12 +63,12 @@ ai = Perplexity(timeout=90)
 
 response = ai.search(
     "Recent developments in battery technology",
-    sources=["web"],          # default
-    incognito=True,           # default
-    language="en-US",         # default
-    mode="auto",              # "auto" (default) or "copilot"
-    model="turbo",            # sets model_preference
-    max_retries=3,            # default
+    sources=["web"],  # default
+    incognito=True,  # default
+    language="en-US",  # default
+    mode="auto",  # "auto" (default) or "copilot"
+    model="turbo",  # sets model_preference
+    max_retries=3,  # default
 )
 ```
 

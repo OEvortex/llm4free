@@ -57,7 +57,7 @@ pip install git+https://github.com/OEvortex/LLM4Free.git
 from llm4free import LitAgent
 
 # Create a LitAgent instance
-agent = LitAgent()          # thread_safe=False by default
+agent = LitAgent()  # thread_safe=False by default
 # agent = LitAgent(thread_safe=True)  # serialize shared-state updates
 
 # Get a random user agent
@@ -71,24 +71,24 @@ print(f"Random Agent: {ua}")
 Get the latest user agent for any major browser:
 
 ```python
-chrome_ua = agent.chrome()      # Latest Chrome
-firefox_ua = agent.firefox()    # Latest Firefox
-safari_ua = agent.safari()      # Latest Safari
-edge_ua = agent.edge()          # Latest Edge
-opera_ua = agent.opera()        # Latest Opera
-brave_ua = agent.brave()        # Latest Brave
-vivaldi_ua = agent.vivaldi()    # Latest Vivaldi
+chrome_ua = agent.chrome()  # Latest Chrome
+firefox_ua = agent.firefox()  # Latest Firefox
+safari_ua = agent.safari()  # Latest Safari
+edge_ua = agent.edge()  # Latest Edge
+opera_ua = agent.opera()  # Latest Opera
+brave_ua = agent.brave()  # Latest Brave
+vivaldi_ua = agent.vivaldi()  # Latest Vivaldi
 ```
 
 ### 📱 Device-Specific Agents
 Simulate different hardware platforms:
 
 ```python
-mobile_ua = agent.mobile()      # Mobile phone
-desktop_ua = agent.desktop()    # Desktop/Laptop
-tablet_ua = agent.tablet()      # Tablet device
-tv_ua = agent.smart_tv()        # Smart TV
-console_ua = agent.gaming()     # Gaming console
+mobile_ua = agent.mobile()  # Mobile phone
+desktop_ua = agent.desktop()  # Desktop/Laptop
+tablet_ua = agent.tablet()  # Tablet device
+tv_ua = agent.smart_tv()  # Smart TV
+console_ua = agent.gaming()  # Gaming console
 wearable_ua = agent.wearable()  # Wearables (Watch, etc.)
 ```
 
@@ -96,11 +96,11 @@ wearable_ua = agent.wearable()  # Wearables (Watch, etc.)
 Target specific operating systems:
 
 ```python
-win_ua = agent.windows()    # Windows
-mac_ua = agent.macos()      # macOS
-linux_ua = agent.linux()    # Linux
-android_ua = agent.android()# Android
-ios_ua = agent.ios()        # iOS
+win_ua = agent.windows()  # Windows
+mac_ua = agent.macos()  # macOS
+linux_ua = agent.linux()  # Linux
+android_ua = agent.android()  # Android
+ios_ua = agent.ios()  # iOS
 ```
 
 ### 🛠️ Custom Agent Generation
@@ -108,11 +108,7 @@ Create precise signatures with custom parameters:
 
 ```python
 custom_ua = agent.custom(
-    browser="chrome",
-    version="131.0",
-    os="windows",
-    os_version="11.0",
-    device_type="desktop"
+    browser="chrome", version="131.0", os="windows", os_version="11.0", device_type="desktop"
 )
 ```
 
@@ -123,9 +119,9 @@ Generate a complete set of headers to simulate a real browser:
 
 ```python
 fingerprint = agent.generate_fingerprint(browser="chrome")
-print(fingerprint['user_agent'])
-print(fingerprint['sec_ch_ua'])
-print(fingerprint['platform'])
+print(fingerprint["user_agent"])
+print(fingerprint["sec_ch_ua"])
+print(fingerprint["platform"])
 ```
 
 ### 🔄 IP & Proxy Rotation
@@ -150,7 +146,7 @@ print(f"Top Browser: {stats['top_browser']}")
 print(f"Avoidance Rate: {stats['avoidance_rate']}%")
 
 # Export stats for reporting
-agent.export_stats('usage_report.json')
+agent.export_stats("usage_report.json")
 ```
 
 ### 🕰️ Automatic Refresh

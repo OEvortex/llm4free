@@ -71,8 +71,10 @@ LitPrinter provides a drop-in replacement for the popular `icecream` library wit
 ```python
 from litprinter import ic
 
+
 def add(a, b):
     return a + b
+
 
 ic(add(10, 20))
 # Output: ic| test.py:4 in add() >>> add(10, 20): 30
@@ -85,10 +87,10 @@ from litprinter import ic
 # Global configuration
 ic.configureOutput(
     prefix="DEBUG| ",
-    includeContext=True,        # Show file, line, and function
-    contextAbsPath=False,       # Use relative paths
-    outputFunction=print,       # Custom output function
-    argToStringFunction=str        # Custom argument formatter
+    includeContext=True,  # Show file, line, and function
+    contextAbsPath=False,  # Use relative paths
+    outputFunction=print,  # Custom output function
+    argToStringFunction=str,  # Custom argument formatter
 )
 
 # Per-call overrides
@@ -118,6 +120,7 @@ The `Console` class provides a comprehensive API for styled terminal output with
 ### Markup and Styling
 ```python
 from litprinter import Console
+
 console = Console()
 
 # Rich-style markup
@@ -147,7 +150,7 @@ data = {
     "name": "LitPrinter",
     "version": "0.3.3",
     "features": ["debugging", "formatting", "tracebacks"],
-    "active": True
+    "active": True,
 }
 console.print_json(data, indent=2)
 
@@ -173,10 +176,10 @@ name = console.input("[bold cyan]Enter your name: [/bold cyan]")
 password = console.input("[bold yellow]Password: [/bold yellow]", password=True)
 
 # Terminal control and capabilities
-console.clear(home=True)        # Clear and move to home
-console.clear_line()           # Clear current line
-console.show_cursor(False)      # Hide cursor
-console.bell()                 # Play bell sound
+console.clear(home=True)  # Clear and move to home
+console.clear_line()  # Clear current line
+console.show_cursor(False)  # Hide cursor
+console.bell()  # Play bell sound
 console.set_window_title("My Application")  # Set terminal title
 ```
 
@@ -217,7 +220,7 @@ panel = Panel(
     title="Main Title",
     subtitle="v1.0",
     border_style="double",
-    border_color="cyan"
+    border_color="cyan",
 )
 print(panel)
 ```
@@ -225,7 +228,18 @@ print(panel)
 ### Border Styles and Customization
 ```python
 # Available border styles
-styles = ["rounded", "double", "thick", "single", "ascii", "dashed", "dotted", "heavy", "square", "minimal"]
+styles = [
+    "rounded",
+    "double",
+    "thick",
+    "single",
+    "ascii",
+    "dashed",
+    "dotted",
+    "heavy",
+    "square",
+    "minimal",
+]
 
 for style in styles:
     panel = Panel(f"Panel with {style} border", title=style.title(), border_style=style)
@@ -246,13 +260,13 @@ panel = Panel(
     content_color="gray",
     background_color="black",
     padding=Padding.symmetric(1, 2),  # vertical=1, horizontal=2
-    margin=Padding.all(1),             # 1 unit on all sides
+    margin=Padding.all(1),  # 1 unit on all sides
     width=80,
     height=10,
     align="center",
     vertical_align="middle",
     shadow=Shadow(enabled=True, offset_x=1, offset_y=1, color="gray"),
-    overflow="fold"  # Handle text overflow
+    overflow="fold",  # Handle text overflow
 )
 print(panel)
 ```
@@ -267,7 +281,7 @@ v_group = PanelGroup(
     Panel("Second panel", title="Panel 2"),
     Panel("Third panel", title="Panel 3"),
     layout="vertical",
-    spacing=1
+    spacing=1,
 )
 
 # Horizontal layout
@@ -276,7 +290,7 @@ h_group = PanelGroup(
     Panel("Right", width=30, border_color="magenta"),
     layout="horizontal",
     spacing=3,
-    equal_width=True
+    equal_width=True,
 )
 
 # Grid layout (2x2)
@@ -286,7 +300,7 @@ grid_group = PanelGroup(
     Panel("Bottom Left", width=25, border_color="blue"),
     Panel("Bottom Right", width=25, border_color="yellow"),
     layout="grid",
-    spacing=2
+    spacing=2,
 )
 
 print("Vertical Layout:")
@@ -312,13 +326,13 @@ install()
 
 # With custom configuration
 install(
-    theme="cyberpunk",           # Theme: jarvis, rich, modern, neon, cyberpunk, dracula, monokai, solarized, nord, github, vscode, material, retro, ocean, autumn, synthwave, forest, monochrome, sunset
-    show_locals=True,         # Show local variables in each frame
-    extra_lines=3,            # Show extra context lines around error
-    locals_max_length=150,    # Limit local variable display length
-    locals_max_depth=3,       # How deep to format nested structures
+    theme="cyberpunk",  # Theme: jarvis, rich, modern, neon, cyberpunk, dracula, monokai, solarized, nord, github, vscode, material, retro, ocean, autumn, synthwave, forest, monochrome, sunset
+    show_locals=True,  # Show local variables in each frame
+    extra_lines=3,  # Show extra context lines around error
+    locals_max_length=150,  # Limit local variable display length
+    locals_max_depth=3,  # How deep to format nested structures
     locals_hide_dunder=True,  # Hide __dunder__ variables
-    width=120                 # Terminal width for formatting
+    width=120,  # Terminal width for formatting
 )
 ```
 
@@ -366,14 +380,17 @@ set_style(CYBERPUNK)
 ```python
 from litprinter import argumentToString
 
+
 class User:
     def __init__(self, name, age):
         self.name = name
         self.age = age
 
+
 @argumentToString.register(User)
 def format_user(user):
     return f"User(name={user.name}, age={user.age})"
+
 
 # Usage
 user = User("Alice", 30)

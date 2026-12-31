@@ -3,7 +3,7 @@ Scout HTML5 Parser - Advanced HTML5 Parsing with html5lib
 """
 
 import re
-from typing import Any, Dict, List, Optional, Union, cast
+from typing import Any, Dict, List, Optional, Union
 
 from ..element import NavigableString, Tag
 

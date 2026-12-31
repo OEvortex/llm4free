@@ -1,12 +1,11 @@
 import base64
 import re
-from typing import Any, List, Optional
-
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
+from typing import List, Optional
 from urllib.parse import quote
 
 from llm4free.AIbase import SimpleModelList
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.utils import ImageData, ImageResponse
@@ -28,7 +27,9 @@ RSC_HEADERS = {
     "Referer": "https://lexica.art/",
 }
 
-IMAGE_ID_RE = re.compile(r'"id":"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})","promptid"')
+IMAGE_ID_RE = re.compile(
+    r'"id":"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})","promptid"'
+)
 
 SIZE_VARIANT_MAP = {
     "1024x1024": "md2_webp",

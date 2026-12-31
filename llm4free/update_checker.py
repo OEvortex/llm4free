@@ -6,8 +6,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from llm4free.browser_requests._http.compat import Session
 from packaging import version
+
+from llm4free.browser_requests._http.compat import Session
 
 try:
     from rich.console import Console
@@ -121,13 +122,6 @@ def is_venv() -> bool:
     return hasattr(sys, "real_prefix") or (
         hasattr(sys, "base_prefix") and sys.base_prefix != sys.prefix
     )
-
-
-def get_env_name() -> str:
-    """Get the name of the current environment."""
-    if is_venv():
-        return os.path.basename(sys.prefix)
-    return "Global"
 
 
 def format_update_message(current: str, new: str, utype: str) -> str:
@@ -275,7 +269,6 @@ def check_for_updates(force: bool = False) -> Optional[str]:
 
 
 if __name__ == "__main__":
-    from litprinter import ic
     msg = check_for_updates(force=True)
     if msg:
         print(msg)

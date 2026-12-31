@@ -12,13 +12,13 @@ authors = [
     {name = "OEvortex", email = "koulabhay26@gmail.com"}
 ]
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = {text = "LicenseRef-LLM4Free"}
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
+    "License :: Other/Proprietary License",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Operating System :: Microsoft :: Windows",
@@ -59,6 +59,7 @@ dependencies = [
     "pydantic",
     "lxml",
     "tiktoken",
+    "best-driver>=0.5.9",
 ]
 
 [project.scripts]
@@ -168,7 +169,6 @@ ignore_missing_imports = true
 exclude = [
     "llm4free/Extra/",
     "llm4free/scout/",
-    "llm4free/zeroart/",
     "tests/",
 ]
 

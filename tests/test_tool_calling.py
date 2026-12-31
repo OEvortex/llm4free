@@ -30,9 +30,7 @@ TOOLS: list[dict[str, Any]] = [
             "description": "Get the current weather for a city.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "city": {"type": "string", "description": "City name"}
-                },
+                "properties": {"city": {"type": "string", "description": "City name"}},
                 "required": ["city"],
             },
         },
@@ -40,8 +38,7 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 TOOL_XML = (
-    "<invoke><tool_name>get_weather</tool_name>"
-    '<parameters>{"city":"Paris"}</parameters></invoke>'
+    '<invoke><tool_name>get_weather</tool_name><parameters>{"city":"Paris"}</parameters></invoke>'
 )
 
 
@@ -59,8 +56,7 @@ class FakeCompletions(BaseCompletions):
     ) -> Any:
         self.calls.append({"stream": stream, "messages": messages, **kwargs})
         has_tool_result = any(
-            message.get("role") == "tool"
-            or "Tool result" in str(message.get("content") or "")
+            message.get("role") == "tool" or "Tool result" in str(message.get("content") or "")
             for message in messages
         )
         content = "It is sunny in Paris." if has_tool_result else TOOL_XML
@@ -109,10 +105,7 @@ def test_extracts_lenient_tool_call_formats() -> None:
 
 
 def test_extracts_json_style_tool_call() -> None:
-    text = (
-        '<tool_call>{"name": "get_weather", '
-        '"arguments": {"city": "Paris"}}</tool_call>'
-    )
+    text = '<tool_call>{"name": "get_weather", "arguments": {"city": "Paris"}}</tool_call>'
     calls = BaseCompletions.extract_tool_calls(text)
     assert calls == [{"name": "get_weather", "arguments": {"city": "Paris"}}]
 
@@ -130,9 +123,7 @@ def test_validator_accepts_tool_call_without_content() -> None:
                         ToolCall(
                             id="call_1",
                             type="function",
-                            function=ToolFunction(
-                                name="get_weather", arguments='{"city":"Paris"}'
-                            ),
+                            function=ToolFunction(name="get_weather", arguments='{"city":"Paris"}'),
                         )
                     ],
                 ),
@@ -155,9 +146,7 @@ def test_validator_accepts_tool_call_without_content() -> None:
 
 def test_non_native_provider_emits_tool_calls() -> None:
     provider = FakeProvider()
-    messages: list[dict[str, Any]] = [
-        {"role": "user", "content": "Weather in Paris?"}
-    ]
+    messages: list[dict[str, Any]] = [{"role": "user", "content": "Weather in Paris?"}]
     response = provider.chat.completions.create(
         model="fake-model",
         messages=messages,
@@ -196,9 +185,7 @@ def test_non_native_provider_emits_tool_calls() -> None:
             "content": json.dumps({"city": "Paris", "temperature_c": 22}),
         },
     ]
-    final = provider.chat.completions.create(
-        model="fake-model", messages=history, tools=TOOLS
-    )
+    final = provider.chat.completions.create(model="fake-model", messages=history, tools=TOOLS)
     assert final.choices[0].message is not None
     assert final.choices[0].message.content == "It is sunny in Paris."
 
@@ -233,9 +220,7 @@ def test_registered_tools_are_injected_into_prompt() -> None:
 
     completions = provider.chat.completions
     assert isinstance(completions, FakeCompletions)
-    prompt_text = "\n".join(
-        str(m.get("content") or "") for m in completions.calls[0]["messages"]
-    )
+    prompt_text = "\n".join(str(m.get("content") or "") for m in completions.calls[0]["messages"])
     assert "# Tools" in prompt_text
     assert "get_weather" in prompt_text
 
@@ -261,9 +246,7 @@ def test_accepts_aibase_tool_objects() -> None:
 
     completions = provider.chat.completions
     assert isinstance(completions, FakeCompletions)
-    prompt_text = "\n".join(
-        str(m.get("content") or "") for m in completions.calls[0]["messages"]
-    )
+    prompt_text = "\n".join(str(m.get("content") or "") for m in completions.calls[0]["messages"])
     assert "get_weather" in prompt_text
 
 
@@ -276,9 +259,7 @@ def test_client_returns_tool_calls(monkeypatch) -> None:
         lambda: [("FakeProvider", FakeProvider)],
     )
 
-    messages: list[dict[str, Any]] = [
-        {"role": "user", "content": "Weather in Paris?"}
-    ]
+    messages: list[dict[str, Any]] = [{"role": "user", "content": "Weather in Paris?"}]
     response = client.chat.completions.create(
         model="FakeProvider/fake-model",
         messages=messages,
@@ -326,7 +307,7 @@ def test_client_returns_tool_calls(monkeypatch) -> None:
 
 
 def test_openrouter_parses_tool_calls(monkeypatch) -> None:
-    from llm4free.llm.Auth.openrouter import OpenRouter
+    from llm4free.llm.Auth import OpenRouter
 
     monkeypatch.setattr(
         OpenRouter, "_start_background_model_fetch", lambda self, api_key=None: None
@@ -374,9 +355,7 @@ def test_openrouter_parses_tool_calls(monkeypatch) -> None:
 
     provider.session = FakeSession()  # ty: ignore[invalid-assignment]
 
-    messages: list[dict[str, Any]] = [
-        {"role": "user", "content": "Weather in Paris?"}
-    ]
+    messages: list[dict[str, Any]] = [{"role": "user", "content": "Weather in Paris?"}]
     response = provider.chat.completions.create(
         model="openai/gpt-4o-mini",
         messages=messages,

@@ -12,17 +12,6 @@ class LLM4FreeE(Exception):
     pass
 
 
-class ModelNotFoundError(LLM4FreeE):
-    """
-    Exception raised when a requested model is not found or available.
-
-    This exception is raised when the specified model cannot be located or accessed by the provider.
-    It indicates that the model name might be incorrect or the provider does not support it.
-    """
-
-    pass
-
-
 class MissingRequirementsError(LLM4FreeE):
     """
     Exception raised when required dependencies are missing.
@@ -67,17 +56,6 @@ class RatelimitE(LLM4FreeE):
     pass
 
 
-class ConversationLimitException(LLM4FreeE):
-    """
-    Exception raised when a conversation limit is exceeded.
-
-    This exception is raised when a limit on the number of turns or messages in a conversation is exceeded.
-    It indicates that the conversation has reached its maximum allowed length.
-    """
-
-    pass
-
-
 class TimeoutE(LLM4FreeE):
     """
     Exception raised when a request to an API times out.
@@ -100,78 +78,9 @@ class FailedToGenerateResponseError(LLM4FreeE):
     pass
 
 
-class InvalidResponseError(LLM4FreeE):
-    """
-    Exception raised when an API response is invalid or unexpected.
-
-    This exception is raised when the response from an API does not match the expected format or contains invalid data.
-    It indicates an issue with the API response parsing or structure.
-    """
-
-    pass
-
-
 class ProviderConnectionError(LLM4FreeE):
     """
     Exception raised when there are issues connecting to a specific provider.
-    """
-
-    pass
-
-
-class InvalidOptimizerError(LLM4FreeE):
-    """
-    Exception raised when an invalid or unavailable optimizer is requested.
-    """
-
-    pass
-
-
-class InvalidAuthenticationError(Exception):
-    """Custom exception for authentication errors (e.g., invalid API key, cookies)."""
-
-    pass
-
-
-class AllProvidersFailure(LLM4FreeE):
-    """
-    Exception raised when all providers fail to generate a response.
-
-    This exception is raised when none of the available providers are able to generate a response for a given request.
-    It indicates a widespread issue with all providers.
-    """
-
-    pass
-
-
-class FacebookInvalidCredentialsException(LLM4FreeE):
-    """
-    Exception raised when Facebook credentials are invalid.
-
-    This exception is raised when the provided Facebook credentials (e.g., username, password, cookies) are invalid.
-    It indicates that the application is unable to authenticate with Facebook.
-    """
-
-    pass
-
-
-class FacebookRegionBlocked(LLM4FreeE):
-    """
-    Exception raised when Facebook access is blocked due to region restrictions.
-
-    This exception is raised when access to Facebook is blocked due to geographical restrictions.
-    It indicates that the application is unable to access Facebook from the current location.
-    """
-
-    pass
-
-
-class ModelUnloadedException(LLM4FreeE):
-    """
-    Exception raised when a model is unloaded.
-
-    This exception is raised when a required model is not loaded or has been unloaded.
-    It indicates that the application is unable to perform operations that require the model.
     """
 
     pass
@@ -285,22 +194,6 @@ class TranscriptsDisabledError(TranscriptRetrievalError):
         super().__init__(video_id, message)
 
 
-class NoTranscriptAvailableError(TranscriptRetrievalError):
-    """
-    Exception raised when no transcripts are available for the video.
-
-    This exception is raised when the video has no transcripts available.
-    It indicates that the application cannot retrieve transcripts for this video.
-
-    Args:
-        video_id (str): The ID of the video with no available transcripts.
-    """
-
-    def __init__(self, video_id):
-        message = "No transcripts are available for this video"
-        super().__init__(video_id, message)
-
-
 class NotTranslatableError(TranscriptRetrievalError):
     """
     Exception raised when the transcript is not translatable.
@@ -346,22 +239,6 @@ class CookiePathInvalidError(TranscriptRetrievalError):
 
     def __init__(self, video_id):
         message = "The provided cookie path is invalid"
-        super().__init__(video_id, message)
-
-
-class CookiesInvalidError(TranscriptRetrievalError):
-    """
-    Exception raised when the provided cookies are invalid.
-
-    This exception is raised when the provided cookies are not valid or have expired.
-    It indicates that the application cannot authenticate with YouTube using the provided cookies.
-
-    Args:
-        video_id (str): The ID of the video for which the cookies are invalid.
-    """
-
-    def __init__(self, video_id):
-        message = "The cookies provided are not valid (may have expired)"
         super().__init__(video_id, message)
 
 

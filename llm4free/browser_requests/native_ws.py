@@ -77,9 +77,9 @@ class WsConnection:
             if line.lower().startswith("sec-websocket-accept:"):
                 accept = line.split(":", 1)[1].strip()
                 break
-        expected = base64.b64encode(
-            hashlib.sha1((key + _GUID).encode("ascii")).digest()
-        ).decode("ascii")
+        expected = base64.b64encode(hashlib.sha1((key + _GUID).encode("ascii")).digest()).decode(
+            "ascii"
+        )
         if accept != expected:
             raise WebSocketError("websocket handshake: bad Sec-WebSocket-Accept")
 
@@ -173,7 +173,6 @@ class WsConnection:
         deadline = time.monotonic() + timeout
         fragments: list = []
         while True:
-            remaining = max(0.001, deadline - time.monotonic())
             fin, opcode, payload = await self._read_frame(deadline)
             if opcode == _OP_TEXT:
                 fragments.append(payload)

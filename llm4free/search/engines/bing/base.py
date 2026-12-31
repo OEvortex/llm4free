@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent
 
 
@@ -25,7 +24,7 @@ class BingBase:
         self.lang = lang
         self.sleep_interval = sleep_interval
         self.base_url = "https://www.bing.com"
-        from typing import Any, Optional, cast
+        from typing import Any, cast
 
         self.session = Session(
             proxies=cast(Any, proxies),

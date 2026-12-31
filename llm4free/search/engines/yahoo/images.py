@@ -1,10 +1,11 @@
 """Yahoo image search engine with advanced filters."""
 
 from __future__ import annotations
-from llm4free import LitAgent
 
 from collections.abc import Mapping
-from typing import Any, Optional
+from typing import Any
+
+from llm4free import LitAgent
 
 from ...results import ImagesResult
 from .base import YahooSearchEngine
@@ -30,9 +31,7 @@ class YahooImages(YahooSearchEngine[ImagesResult]):
 
     search_url = "https://images.search.yahoo.com/search/images"
     search_method = "GET"
-    search_headers = {
-        "User-Agent": LitAgent().random()
-    }
+    search_headers = {"User-Agent": LitAgent().random()}
 
     # XPath selectors
     items_xpath = "//li[contains(@class, 'tile') and contains(@class, 'Sr')]"
@@ -220,42 +219,15 @@ class YahooImages(YahooSearchEngine[ImagesResult]):
         Returns:
             List of ImageResult objects
         """
-        results = []
-        current_page = page
-        max_pages = kwargs.get("max_pages", 5)
-
-        while current_page <= max_pages:
-            payload = self.build_payload(
-                query=query,
-                region=region,
-                safesearch=safesearch,
-                timelimit=timelimit,
-                page=current_page,
-                **kwargs,
-            )
-
-            html_text = self.request(self.search_method, self.search_url, params=payload)
-            if not html_text:
-                break
-
-            html_text = self.pre_process_html(html_text)
-            page_results = self.extract_results(html_text)
-
-            if not page_results:
-                break
-
-            results.extend(page_results)
-
-            if max_results and len(results) >= max_results:
-                break
-
-            current_page += 1
-
-        results = self.post_extract_results(results)
-
-        if max_results:
-            results = results[:max_results]
-
+        results = self.search_pages(
+            query=query,
+            region=region,
+            safesearch=safesearch,
+            timelimit=timelimit,
+            page=page,
+            max_results=max_results,
+            **kwargs,
+        )
         return results if results else None
 
     def run(

@@ -93,7 +93,6 @@ from typing import (
     List,
     Optional,
     Tuple,
-    Union,
 )
 
 from litprinter import ic
@@ -115,8 +114,8 @@ from llm4free.llm.utils import (
     CompletionUsage,
     count_tokens,
     format_prompt,
+    wait_for_page,
 )
-
 
 __all__ = ["PiAI"]
 
@@ -134,33 +133,6 @@ MARK_PIECE = "PI_PIECE:"  # base64 voice-audio piece ``<index>:<payload>``
 MARK_DONE = "PI_DONE:"  # stream finished
 
 _PI_TALK_URL = "https://pi.ai/talk"
-
-
-async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
-    """Wait for a page-side condition using a single evaluate_js call.
-
-    The browser waits (requestAnimationFrame loop), not the client — no
-    ``asyncio.sleep()`` on the Python side. Returns True when the condition
-    becomes true, False on timeout.
-    """
-    deadline_ms = int(timeout * 1000)
-    js = (
-        "(() => {"
-        "return new Promise(resolve => {"
-        "const start = Date.now();"
-        "const check = () => {"
-        "try { if (" + js_condition + ") resolve(true); } catch {}"
-        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
-        "else requestAnimationFrame(check);"
-        "};"
-        "check();"
-        "});"
-        "})()"
-    )
-    try:
-        return await session.evaluate_js(js)
-    except Exception:
-        return False
 
 
 _CONSOLE_SETUP_JS = r"""
@@ -322,10 +294,6 @@ def _approx_tokens(text: str) -> int:
 
 def _encode_text_b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
-
-
-def _encode_json_b64(obj: Any) -> str:
-    return _encode_text_b64(json.dumps(obj))
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -574,7 +542,7 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_JSON):
-                    raw = _decode_text_b64(line[len(MARK_JSON):])
+                    raw = _decode_text_b64(line[len(MARK_JSON) :])
                 elif line.startswith(MARK_END):
                     if not raw:
                         raise exceptions.FailedToGenerateResponseError(
@@ -588,7 +556,7 @@ class _BrowserBackend:
                         ) from e
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PiAI: /api/chat/start failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PiAI: /api/chat/start failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
             await wait_for_page(
                 self.session,
@@ -633,14 +601,14 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_CHUNK):
-                    push("text", _decode_text_b64(line[len(MARK_CHUNK):]))
+                    push("text", _decode_text_b64(line[len(MARK_CHUNK) :]))
                 elif line.startswith(MARK_MSID):
-                    push("msid", line[len(MARK_MSID):].strip())
+                    push("msid", line[len(MARK_MSID) :].strip())
                 elif line.startswith(MARK_DONE):
                     return
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PI.ai request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PI.ai request failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
             await wait_for_page(
                 self.session,
@@ -683,7 +651,7 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_PIECE):
-                    rest = line[len(MARK_PIECE):]
+                    rest = line[len(MARK_PIECE) :]
                     index, _, payload = rest.partition(":")
                     try:
                         pieces[int(index)] = payload
@@ -698,7 +666,7 @@ class _BrowserBackend:
                     return base64.b64decode("".join(b64_parts))
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PiAI: voice request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PiAI: voice request failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
                 await wait_for_page(
                     self.session,
@@ -751,7 +719,9 @@ class Completions(BaseCompletions):
         if not self._client.conversation_id:
             self._client.start_conversation()
 
-        events = self._iter_events(prompt, effective_timeout)
+        # A cached conversation id can go stale (Pi answers ``400 No matching
+        # conversation found``); mint a fresh one and retry once.
+        events = self._iter_events(prompt, effective_timeout, allow_reset=True)
         if stream:
             return self._stream_response(
                 events,
@@ -780,58 +750,80 @@ class Completions(BaseCompletions):
         self,
         prompt: str,
         timeout: float,
+        allow_reset: bool = False,
     ) -> Generator[Tuple[str, Any], None, None]:
-        """Yield ``("text"|"msid", value)`` events for one chat request."""
+        """Yield ``("text"|"msid", value)`` events for one chat request.
+
+        Args:
+            prompt: Flattened user text.
+            timeout: Seconds to wait for the stream to finish.
+            allow_reset: When true, a stale conversation id (Pi answers
+                ``400 No matching conversation found``) is replaced with a
+                freshly started one and the turn is retried once.
+        """
         client = self._client
         backend = client.backend
-        conversation_id = client.conversation_id
-        q: "queue.Queue[Tuple[str, Any]]" = queue.Queue()
+        for attempt in (0, 1):
+            conversation_id = client.conversation_id
+            q: "queue.Queue[Tuple[str, Any]]" = queue.Queue()
 
-        def _consume(event: str, value: Any = None) -> None:
-            q.put((event, value))
+            def _consume(event: str, value: Any = None) -> None:
+                q.put((event, value))
 
-        def _runner() -> None:
-            try:
-                worker = backend.worker()
-                loop = worker.loop
-                if loop is None:
-                    raise RuntimeError("PiAI browser worker is not running")
-                fut = asyncio.run_coroutine_threadsafe(
-                    backend.stream_chat(conversation_id, prompt, timeout, _consume),
-                    loop,
-                )
-            except Exception as e:
-                _consume("error", e)
+            def _runner() -> None:
+                try:
+                    worker = backend.worker()
+                    loop = worker.loop
+                    if loop is None:
+                        raise RuntimeError("PiAI browser worker is not running")
+                    fut = asyncio.run_coroutine_threadsafe(
+                        backend.stream_chat(conversation_id, prompt, timeout, _consume),
+                        loop,
+                    )
+                except Exception as e:
+                    _consume("error", e)
+                    return
+                try:
+                    fut.result()
+                except BaseException as e:
+                    _consume("error", e)
+                finally:
+                    _consume("done", None)
+
+            threading.Thread(target=_runner, name="llm4free-pi-stream", daemon=True).start()
+
+            # Wall-clock guard: slack on top of the network timeout so a stall
+            # surfaces as TimeoutError instead of hanging forever.
+            deadline = time.time() + timeout + 30
+            stale = False
+            while True:
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    raise TimeoutError(f"PiAI: response did not finish within {timeout:.0f}s")
+                try:
+                    event, value = q.get(timeout=min(remaining, 30.0))
+                except queue.Empty:
+                    continue
+                if event == "done":
+                    break
+                if event == "error":
+                    if (
+                        allow_reset
+                        and attempt == 0
+                        and conversation_id
+                        and "no matching conversation" in str(value).lower()
+                    ):
+                        stale = True
+                        break
+                    if isinstance(value, exceptions.FailedToGenerateResponseError):
+                        raise value
+                    raise exceptions.FailedToGenerateResponseError(
+                        f"PI.ai request failed: {value}"
+                    ) from (value if isinstance(value, BaseException) else None)
+                yield event, value
+            if not stale:
                 return
-            try:
-                fut.result()
-            except BaseException as e:
-                _consume("error", e)
-            finally:
-                _consume("done", None)
-
-        threading.Thread(target=_runner, name="llm4free-pi-stream", daemon=True).start()
-
-        # Wall-clock guard: slack on top of the network timeout so a stall
-        # surfaces as TimeoutError instead of hanging forever.
-        deadline = time.time() + timeout + 30
-        while True:
-            remaining = deadline - time.time()
-            if remaining <= 0:
-                raise TimeoutError(f"PiAI: response did not finish within {timeout:.0f}s")
-            try:
-                event, value = q.get(timeout=min(remaining, 30.0))
-            except queue.Empty:
-                continue
-            if event == "done":
-                return
-            if event == "error":
-                if isinstance(value, exceptions.FailedToGenerateResponseError):
-                    raise value
-                raise exceptions.FailedToGenerateResponseError(
-                    f"PI.ai request failed: {value}"
-                ) from (value if isinstance(value, BaseException) else None)
-            yield event, value
+            client.reset_conversation()
 
     def _stream_response(
         self,
@@ -871,9 +863,7 @@ class Completions(BaseCompletions):
         except exceptions.FailedToGenerateResponseError:
             raise
         except Exception as e:
-            raise exceptions.FailedToGenerateResponseError(
-                f"PI.ai request failed: {e}"
-            ) from e
+            raise exceptions.FailedToGenerateResponseError(f"PI.ai request failed: {e}") from e
 
         # Final stop chunk with usage summary.
         yield ChatCompletionChunk(

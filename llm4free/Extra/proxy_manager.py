@@ -43,7 +43,6 @@ from ..browser_requests._http.exceptions import (
     HTTPStatusError,
 )
 
-
 _CLIENT_APP = "URBAN_VPN_BROWSER_EXTENSION"
 _PROXY_PASSWORD = "1"
 
@@ -166,9 +165,7 @@ class ProxyManager:
     # ------------------------------------------------------------------
     # Urban VPN fetching
     # ------------------------------------------------------------------
-    async def _request(
-        self, client: AsyncClient, method: str, url: str, **kwargs: Any
-    ) -> Any:
+    async def _request(self, client: AsyncClient, method: str, url: str, **kwargs: Any) -> Any:
         """Perform an HTTP request with a small retry for transient failures."""
         last_error: Optional[Exception] = None
         for attempt in range(_REQUEST_ATTEMPTS):

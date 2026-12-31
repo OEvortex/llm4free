@@ -168,7 +168,7 @@ LLM4Free supports **40+ AI providers** plus multiple search engines and media mo
 
 | Category | Examples |
 |----------|----------|
-| **Free (no auth)** | Gemini, Toolbaz, ChatGPT, GptFree, AkashGPT, ChatJimmy, PiAI, Netwrck, WiseCat, IBM, K2Think, Miklium, TypliAI, OllamaSwarm |
+| **Free (no auth)** | Gemini, Toolbaz, ChatGPT, GptFree, AkashGPT, ChatJimmy, PiAI, Netwrck, IBM, K2Think, Miklium, TypliAI, OllamaSwarm |
 | **Authenticated** | Groq, DeepInfra, OpenRouter, HuggingFace, Sambanova, TogetherAI, Cerebras, Nvidia, Upstage, TwoAI, Zenmux, TextPollinations |
 | **Search** | DuckDuckGo, Bing, Brave, Yahoo, Mojeek, Wikipedia, SerpBase |
 | **Images (TTI)** | PollinationsAI, TogetherImage, StableHordeAI, Lexica, MagicStudioAI, PerchanceAI |
@@ -206,6 +206,6 @@ LLM4Free supports **40+ AI providers** plus multiple search engines and media mo
 
 ## License
 
-LLM4Free is released under the **Apache-2.0 License**.
+LLM4Free is released under the **LLM4Free License** — Apache-2.0 with additional attribution and API-usage terms. See [LICENSE.md](https://github.com/OEvortex/llm4free/blob/main/LICENSE.md).
 
 *GitHub · PyPI · Telegram*

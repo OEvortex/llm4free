@@ -116,14 +116,15 @@ pip install llm4free
 ```python
 # 1. Check for typos and whitespace
 api_key = "gsk-your-key"  # Good
-api_key = "gsk-your-key " # Bad - trailing space!
-api_key = " gsk-your-key" # Bad - leading space!
+api_key = "gsk-your-key "  # Bad - trailing space!
+api_key = " gsk-your-key"  # Bad - leading space!
 
 # 2. Verify the key format for the provider
 # Groq keys start with "gsk_"
 # DeepInfra keys are issued from deepinfra.com
 
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 client = Groq(api_key=api_key.strip())  # Remove whitespace
 ```
 
@@ -138,11 +139,13 @@ client = Groq(api_key=api_key.strip())  # Remove whitespace
 
 ```python
 # 1. Pass key directly (for testing only)
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 client = Groq(api_key="your-actual-key-here")
 
 # 2. Use environment variable (more secure)
 import os
+
 os.environ["GROQ_API_KEY"] = "your-key-here"
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
@@ -153,6 +156,7 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 # 4. For providers that don't require auth
 from llm4free.llm.chatgpt import ChatGPT
+
 ai = ChatGPT()  # No key needed
 response = ai.chat.completions.create(
     model="GPT-6-free",
@@ -177,9 +181,9 @@ import subprocess
 
 api_key = "your-key"
 result = subprocess.run(
-    ["curl", "-H", f"Authorization: Bearer {api_key}",
-     "https://api.groq.com/openai/v1/models"],
-    capture_output=True, text=True,
+    ["curl", "-H", f"Authorization: Bearer {api_key}", "https://api.groq.com/openai/v1/models"],
+    capture_output=True,
+    text=True,
 )
 print(result.stdout)  # Should show available models
 ```
@@ -197,6 +201,7 @@ print(result.stdout)  # Should show available models
 ```python
 # 1. Check your internet connection
 import socket
+
 try:
     socket.create_connection(("8.8.8.8", 53))
     print("Internet connection: OK")
@@ -204,11 +209,13 @@ except OSError:
     print("No internet connection")
 
 # 2. Increase timeout
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 client = Groq(api_key="key", timeout=60)  # 60 seconds instead of default
 
 # 3. Use a retry mechanism
 from llm4free.AIutel import retry
+
 
 @retry(retries=3, delay=2)
 def safe_chat(prompt):
@@ -217,6 +224,7 @@ def safe_chat(prompt):
         model="llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}],
     )
+
 
 response = safe_chat("Hello")
 ```
@@ -229,7 +237,7 @@ response = safe_chat("Hello")
 
 ```python
 # 1. Increase timeout value
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(
     api_key="key",
@@ -246,6 +254,7 @@ response = client.chat.completions.create(
 #    Groq's constructor does not take a proxies argument; the unified
 #    Client applies proxies to every provider it initializes.
 from llm4free import Client
+
 client = Client(
     api_key="key",
     drop_auth_providers=False,
@@ -265,7 +274,7 @@ client = Client(
 ```python
 # 1. Add delays between requests
 import time
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key")
 
@@ -305,6 +314,7 @@ response = client.chat.completions.create(
 
 # 2. Check method signatures
 from inspect import signature
+
 sig = signature(client.chat.completions.create)
 print(sig)  # Shows what parameters are expected
 
@@ -325,7 +335,7 @@ help(client.chat.completions.create)
 > The legacy import paths `llm4free.Provider.Openai_comp.*` and top-level names like `Meta`, `GROQ`, `OpenAI` do **not** exist in this version. Use the verified paths below:
 >
 > - `from llm4free.llm.chatgpt import ChatGPT`
-> - `from llm4free.llm.Auth.groq import Groq`
+> - `from llm4free.llm.Auth import Groq`
 > - `from llm4free.client import Client`
 > - `from llm4free import DuckDuckGoSearch`
 
@@ -373,7 +383,7 @@ pip list | grep llm4free
 
 ```python
 import types
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key")
 
@@ -402,7 +412,7 @@ else:
 **Solutions:**
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="key", timeout=120)
 
@@ -437,6 +447,7 @@ except Exception as e:
 import time
 
 from llm4free.llm.gemini import Gemini
+
 client = Gemini()
 
 start = time.time()
@@ -452,7 +463,8 @@ else:
     print(f"Normal response time: {duration:.1f}s")
 
 # 2. Use faster models (Groq is known for low latency)
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 client = Groq(api_key="key")
 response = client.chat.completions.create(
     model="llama-3.1-8b-instant",
@@ -476,6 +488,7 @@ response = client.chat.completions.create(
 ```python
 # 1. Process streaming chunks and discard (don't accumulate)
 from llm4free.llm.chatgpt import ChatGPT
+
 client = ChatGPT()
 
 for chunk in client.chat.completions.create(
@@ -492,7 +505,7 @@ prompts = ["Q1", "Q2"]  # Potentially huge list
 
 batch_size = 10
 for i in range(0, len(prompts), batch_size):
-    batch = prompts[i:i + batch_size]
+    batch = prompts[i : i + batch_size]
     for prompt in batch:
         response = client.chat.completions.create(
             model="auto",
@@ -500,6 +513,7 @@ for i in range(0, len(prompts), batch_size):
         )
     del batch
     import gc
+
     gc.collect()  # Force garbage collection
 ```
 
@@ -527,8 +541,7 @@ client = Client()
 
 # Automatically tries providers in order
 response = client.chat.completions.create(
-    model="auto",
-    messages=[{"role": "user", "content": "Hello"}]
+    model="auto", messages=[{"role": "user", "content": "Hello"}]
 )
 print(response.choices[0].message.content)
 ```
@@ -538,16 +551,28 @@ Or implement manual fallback:
 ```python
 def chat_with_fallback(prompt):
     providers = [
-        ("Groq", lambda: __import__("llm4free.llm.Auth.groq", fromlist=["Groq"]).Groq(api_key="key"), "llama-3.3-70b-versatile"),
-        ("ChatGPT", lambda: __import__("llm4free.llm.chatgpt", fromlist=["ChatGPT"]).ChatGPT(), "GPT-6-free"),
+        (
+            "Groq",
+            lambda: __import__("llm4free.llm.Auth", fromlist=["Groq"]).Groq(api_key="key"),
+            "llama-3.3-70b-versatile",
+        ),
+        (
+            "ChatGPT",
+            lambda: __import__("llm4free.llm.chatgpt", fromlist=["ChatGPT"]).ChatGPT(),
+            "GPT-6-free",
+        ),
     ]
     for name, factory, model in providers:
         try:
             client = factory()
-            return client.chat.completions.create(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-            ).choices[0].message.content
+            return (
+                client.chat.completions.create(
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                )
+                .choices[0]
+                .message.content
+            )
         except Exception as e:
             print(f"{name} failed, trying next...")
     raise RuntimeError("All providers failed")
@@ -563,12 +588,15 @@ def chat_with_fallback(prompt):
 
 # Good - environment variables
 import os
+
 api_key = os.getenv("GROQ_API_KEY")
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 client = Groq(api_key=api_key)
 
 # Good - .env file
 from dotenv import load_dotenv
+
 load_dotenv()  # Load from .env file
 api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=api_key)
@@ -580,7 +608,8 @@ client = Groq(api_key=api_key)
 
 ```python
 import asyncio
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
+
 
 async def async_chat(prompt):
     loop = asyncio.get_event_loop()
@@ -592,6 +621,7 @@ async def async_chat(prompt):
             messages=[{"role": "user", "content": prompt}],
         ),
     )
+
 
 response = await async_chat("Hello")
 print(response.choices[0].message.content)
@@ -605,6 +635,7 @@ print(response.choices[0].message.content)
 prompt = "你好 مرحبا שלום"  # Multiple languages
 
 from llm4free.llm.chatgpt import ChatGPT
+
 client = ChatGPT()
 response = client.chat.completions.create(
     model="GPT-6-free",

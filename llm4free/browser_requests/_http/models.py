@@ -228,7 +228,7 @@ class Response:
         for part in ctype.split(";"):
             part = part.strip()
             if part.lower().startswith("charset="):
-                return part.split("=", 1)[1].strip('"\' ') or "utf-8"
+                return part.split("=", 1)[1].strip("\"' ") or "utf-8"
         return "utf-8"
 
     def json(self, **kwargs: Any) -> Any:
@@ -383,7 +383,7 @@ def _parse_link_header(raw: str) -> list[dict[str, str]]:
             continue
         segs = _split_respecting_quotes(element, ";")
         uri = segs[0].strip()
-        url = uri[1:uri.index(">")] if uri.startswith("<") and ">" in uri else uri.strip('"')
+        url = uri[1 : uri.index(">")] if uri.startswith("<") and ">" in uri else uri.strip('"')
         params: dict[str, str] = {"url": url}
         for seg in segs[1:]:
             name, sep, value = seg.partition("=")
@@ -397,6 +397,7 @@ def _parse_link_header(raw: str) -> list[dict[str, str]]:
 try:  # pragma: no cover - import ordering guard
     from .sse import ServerSentEvent  # noqa: F401
 except Exception:  # circular-safe
+
     class ServerSentEvent:  # type: ignore[no-redef]
         pass
 

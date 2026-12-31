@@ -31,10 +31,21 @@ class TempMailProvider(ABC):
         """Get all messages in the inbox"""
         raise NotImplementedError("Method needs to be implemented in subclass")
 
-    @abstractmethod
+    messages_count: int = 0
+
     def check_new_messages(self) -> List[Dict]:
-        """Check for new messages and return only the new ones"""
-        raise NotImplementedError("Method needs to be implemented in subclass")
+        """Check for new messages and return only the ones not seen before."""
+        messages = self.get_messages()
+        if not messages:
+            return []
+
+        if len(messages) > self.messages_count:
+            new_messages = messages[: len(messages) - self.messages_count]
+            self.messages_count = len(messages)
+            return new_messages
+
+        self.messages_count = len(messages)
+        return []
 
     @abstractmethod
     def delete_account(self) -> bool:

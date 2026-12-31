@@ -1,12 +1,10 @@
 import re
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 from llm4free.browser_requests._http import compat as requests
-
 from llm4free.litagent import LitAgent
-
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
@@ -48,7 +46,9 @@ class Completions(BaseCompletions):
         model = model or self._client.default_model
         model_name = MODELS.get(model, model)
         messages = messages or []
-        payload_messages = [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in messages]
+        payload_messages = [
+            {"role": m.get("role", "user"), "content": m.get("content", "")} for m in messages
+        ]
 
         request_id = f"chatcmpl-{uuid.uuid4()}"
         created_time = int(time.time())
@@ -70,6 +70,7 @@ class Completions(BaseCompletions):
         content = remove_stats(raw)
 
         if stream:
+
             def gen():
                 chunk_size = 48
                 buf = content
@@ -80,26 +81,49 @@ class Completions(BaseCompletions):
                         continue
                     yield ChatCompletionChunk(
                         id=request_id,
-                        choices=[Choice(index=0, delta=ChoiceDelta(content=part, role="assistant"), finish_reason=None)],
+                        choices=[
+                            Choice(
+                                index=0,
+                                delta=ChoiceDelta(content=part, role="assistant"),
+                                finish_reason=None,
+                            )
+                        ],
                         created=created_time,
                         model=model,
                     )
                 yield ChatCompletionChunk(
                     id=request_id,
-                    choices=[Choice(index=0, delta=ChoiceDelta(content=None, role=None), finish_reason="stop")],
+                    choices=[
+                        Choice(
+                            index=0,
+                            delta=ChoiceDelta(content=None, role=None),
+                            finish_reason="stop",
+                        )
+                    ],
                     created=created_time,
                     model=model,
                 )
+
             return gen()
 
         prompt_tokens = count_tokens(format_prompt(messages))
         completion_tokens = count_tokens(content)
         return ChatCompletion(
             id=request_id,
-            choices=[Choice(index=0, message=ChatCompletionMessage(role="assistant", content=content), finish_reason="stop")],
+            choices=[
+                Choice(
+                    index=0,
+                    message=ChatCompletionMessage(role="assistant", content=content),
+                    finish_reason="stop",
+                )
+            ],
             created=created_time,
             model=model,
-            usage=CompletionUsage(prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, total_tokens=prompt_tokens + completion_tokens),
+            usage=CompletionUsage(
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=prompt_tokens + completion_tokens,
+            ),
         )
 
 
@@ -126,8 +150,10 @@ class ChatJimmy(OpenAICompatibleProvider):
     def models(self):
         return SimpleModelList(type(self).AVAILABLE_MODELS)
 
+
 if __name__ == "__main__":
     from rich import print
+
     client = ChatJimmy()
     result = client.chat.completions.create(
         model=client.default_model,

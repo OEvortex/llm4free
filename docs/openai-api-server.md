@@ -109,12 +109,7 @@ Centralized configuration management for the API server.
 from llm4free.server.config import ServerConfig
 
 config = ServerConfig()
-config.update(
-    port=8000,
-    host="0.0.0.0",
-    debug=False,
-    request_logging_enabled=True
-)
+config.update(port=8000, host="0.0.0.0", debug=False, request_logging_enabled=True)
 ```
 
 **Configuration Options:**
@@ -207,19 +202,17 @@ import requests
 
 response = requests.post(
     "http://localhost:8000/v1/chat/completions",
-    headers={
-        "Content-Type": "application/json"
-    },
+    headers={"Content-Type": "application/json"},
     json={
         "model": "Gemini/gemini-3.6-flash",
         "messages": [
             {"role": "system", "content": "You are a helpful assistant."},
-            {"role": "user", "content": "Hello, how are you?"}
+            {"role": "user", "content": "Hello, how are you?"},
         ],
         "temperature": 0.7,
         "max_tokens": 150,
-        "stream": False
-    }
+        "stream": False,
+    },
 )
 ```
 
@@ -238,9 +231,7 @@ OpenAI-compatible image generation endpoint with support for multiple text-to-im
 ```python
 response = requests.post(
     "http://localhost:8000/v1/images/generations",
-    headers={
-        "Content-Type": "application/json"
-    },
+    headers={"Content-Type": "application/json"},
     json={
         "prompt": "A futuristic cityscape at sunset, digital art",
         "model": "PollinationsAI/flux",
@@ -248,8 +239,8 @@ response = requests.post(
         "size": "1024x1024",
         "response_format": "url",
         "style": "default",  # Provider-specific parameter
-        "seed": 12345        # Provider-specific parameter
-    }
+        "seed": 12345,  # Provider-specific parameter
+    },
 )
 ```
 
@@ -270,15 +261,13 @@ OpenAI-compatible text-to-speech endpoint.
 ```python
 response = requests.post(
     "http://localhost:8000/v1/audio/speech",
-    headers={
-        "Content-Type": "application/json"
-    },
+    headers={"Content-Type": "application/json"},
     json={
         "model": "ParlerTTS/parler-mini-v1",
         "input": "Hello from LLM4Free.",
         "voice": "alloy",
-        "response_format": "mp3"
-    }
+        "response_format": "mp3",
+    },
 )
 ```
 
@@ -296,9 +285,7 @@ response = requests.post(
 Lists all available chat completion models from providers that are automatically discovered and registered at startup.
 
 ```python
-response = requests.get(
-    "http://localhost:8000/v1/models"
-)
+response = requests.get("http://localhost:8000/v1/models")
 
 # Response includes all provider/model combinations
 available_models = response.json()["data"]
@@ -365,13 +352,7 @@ from llm4free.server import start_server, run_api
 start_server()
 
 # Advanced configuration
-start_server(
-    port=8080,
-    host="0.0.0.0",
-    workers=2,
-    log_level="debug",
-    debug=True
-)
+start_server(port=8080, host="0.0.0.0", workers=2, log_level="debug", debug=True)
 
 # Full control with run_api
 run_api(
@@ -381,7 +362,7 @@ run_api(
     log_level="info",
     debug=False,
     default_provider="ChatGPT",
-    base_url="/api/v1"
+    base_url="/api/v1",
 )
 ```
 
@@ -433,7 +414,7 @@ from openai import OpenAI
 # Initialize client with server URL
 client = OpenAI(
     api_key="dummy-key",  # API key is not required but may be expected by the client
-    base_url="http://localhost:8000/v1"
+    base_url="http://localhost:8000/v1",
 )
 
 # Chat completion with specific provider/model
@@ -441,10 +422,10 @@ response = client.chat.completions.create(
     model="Gemini/gemini-3.6-flash",
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
-        {"role": "user", "content": "Explain quantum computing"}
+        {"role": "user", "content": "Explain quantum computing"},
     ],
     temperature=0.7,
-    max_tokens=500
+    max_tokens=500,
 )
 
 print(response.choices[0].message.content)
@@ -452,9 +433,7 @@ print(response.choices[0].message.content)
 # Using a bare model name (resolved against LLM4FREE_DEFAULT_PROVIDER)
 response = client.chat.completions.create(
     model="GPT-6-free",  # resolved via the server's default provider
-    messages=[
-        {"role": "user", "content": "What is machine learning?"}
-    ]
+    messages=[{"role": "user", "content": "What is machine learning?"}],
 )
 ```
 
@@ -467,7 +446,7 @@ Streaming works exactly like with the OpenAI API:
 stream = client.chat.completions.create(
     model="Gemini/gemini-3.6-flash",
     messages=[{"role": "user", "content": "Write a short poem"}],
-    stream=True
+    stream=True,
 )
 
 for chunk in stream:
@@ -486,7 +465,7 @@ response = client.images.generate(
     prompt="A majestic mountain landscape at sunrise",
     n=1,
     size="1024x1024",
-    response_format="url"  # or "b64_json"
+    response_format="url",  # or "b64_json"
 )
 
 print(f"Generated image URL: {response.data[0].url}")
@@ -619,7 +598,7 @@ raise APIError(
     status_code=HTTP_400_BAD_REQUEST,
     error_type="invalid_request_error",
     param="model",
-    code="model_not_found"
+    code="model_not_found",
 )
 ```
 

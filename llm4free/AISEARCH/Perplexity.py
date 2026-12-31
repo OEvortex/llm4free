@@ -4,10 +4,9 @@ import time
 from typing import Any, Dict, Generator, List, Optional, Union
 from uuid import uuid4
 
-from llm4free.browser_requests._http import compat as requests
-
 from llm4free import exceptions
 from llm4free.AIbase import AISearch, SearchResponse
+from llm4free.browser_requests._http import compat as requests
 from llm4free.litagent import LitAgent
 from llm4free.sanitize import sanitize_stream
 
@@ -123,52 +122,6 @@ class Perplexity(AISearch):
                                     return str(answer_content)
                             elif isinstance(answer_content, dict):
                                 return answer_content.get("answer", "")
-            elif isinstance(text_val, str):
-                try:
-                    return json.loads(text_val).get("answer", text_val)
-                except Exception:
-                    return text_val
-        return ""
-
-        # New pattern extraction
-        if "text" in response:
-            text_val = response["text"]
-            if isinstance(text_val, list):
-                for step in text_val:
-                    if step.get("type") == "answer" and "value" in step:
-                        return step["value"]
-                    if step.get("step_type") == "FINAL" and "content" in step:
-                        content = step["content"]
-                        if isinstance(content, dict) and "answer" in content:
-                            answer_content = content["answer"]
-                            if isinstance(answer_content, str):
-                                try:
-                                    return json.loads(answer_content).get("answer", "")
-                                except Exception:
-                                    return str(answer_content)
-                            elif isinstance(answer_content, dict):
-                                return answer_content.get("answer", "")
-            elif isinstance(text_val, str):
-                try:
-                    return json.loads(text_val).get("answer", text_val)
-                except Exception:
-                    return text_val
-        return ""
-
-        # New pattern extraction
-        if "text" in response:
-            text_val = response["text"]
-            if isinstance(text_val, list):
-                for step in text_val:
-                    if step.get("type") == "answer" and "value" in step:
-                        return step["value"]
-                    if step.get("step_type") == "FINAL" and "content" in step:
-                        content = step["content"]
-                        if isinstance(content, dict) and "answer" in content:
-                            try:
-                                return json.loads(content["answer"]).get("answer", "")
-                            except Exception:
-                                return str(content["answer"])
             elif isinstance(text_val, str):
                 try:
                     return json.loads(text_val).get("answer", text_val)

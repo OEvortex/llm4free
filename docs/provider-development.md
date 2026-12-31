@@ -92,93 +92,97 @@ class YourProvider(Provider):
 ### Step 2: Implement Required Methods
 
 ```python
-    def ask(
-        self,
-        prompt: str,
-        stream: bool = False,
-        raw: bool = False,
-        **kwargs: Any,
-    ) -> Response:
-        """
-        Send a prompt and get raw response.
-        """
-        self.last_response = {}
-        
-        # Build API request
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
-        
-        payload = {
-            "model": self.model,
-            "prompt": prompt,
-            "stream": stream,
-        }
-        
-        try:
-            # Make API request
-            response = self.session.post(
-                "https://api.yourservice.com/v1/completions",
-                json=payload,
-                headers=headers,
-                timeout=self.timeout,
+def ask(
+    self,
+    prompt: str,
+    stream: bool = False,
+    raw: bool = False,
+    **kwargs: Any,
+) -> Response:
+    """
+    Send a prompt and get raw response.
+    """
+    self.last_response = {}
+
+    # Build API request
+    headers = {
+        "Authorization": f"Bearer {self.api_key}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "model": self.model,
+        "prompt": prompt,
+        "stream": stream,
+    }
+
+    try:
+        # Make API request
+        response = self.session.post(
+            "https://api.yourservice.com/v1/completions",
+            json=payload,
+            headers=headers,
+            timeout=self.timeout,
+        )
+
+        if response.status_code != 200:
+            raise exceptions.APIConnectionError(
+                f"API error: {response.status_code} - {response.text}"
             )
-            
-            if response.status_code != 200:
-                raise exceptions.APIConnectionError(
-                    f"API error: {response.status_code} - {response.text}"
-                )
-            
-            data = response.json()
-            self.last_response = data
-            
-            if stream:
-                return self._stream_response(data)
-            else:
-                return data
-                
-        except Exception as e:
-            raise exceptions.ProviderException(f"Failed to get response: {str(e)}")
-    
-    def _stream_response(self, response: Dict) -> Generator[str, None, None]:
-        """Handle streaming responses."""
-        if "choices" in response:
-            for choice in response["choices"]:
-                yield choice.get("text", "")
-    
-    def chat(
-        self,
-        prompt: str,
-        stream: bool = False,
-        **kwargs: Any,
-    ) -> Union[str, Generator[str, None, None]]:
-        """
-        Send a prompt and get a clean message response.
-        """
-        response = self.ask(prompt, stream=stream, **kwargs)
-        
+
+        data = response.json()
+        self.last_response = data
+
         if stream:
-            # For streaming, extract text from each chunk
-            def extract_stream():
-                for chunk in response:
-                    yield self.get_message({"text": chunk})
-            return extract_stream()
+            return self._stream_response(data)
         else:
-            return self.get_message(response)
-    
-    def get_message(self, response: Response) -> str:
-        """
-        Extract message text from response.
-        """
-        if isinstance(response, dict):
-            # Adjust based on your API's response structure
-            if "choices" in response:
-                return response["choices"][0].get("text", "")
-            elif "message" in response:
-                return response["message"].get("content", "")
-        
-        return str(response)
+            return data
+
+    except Exception as e:
+        raise exceptions.ProviderException(f"Failed to get response: {str(e)}")
+
+
+def _stream_response(self, response: Dict) -> Generator[str, None, None]:
+    """Handle streaming responses."""
+    if "choices" in response:
+        for choice in response["choices"]:
+            yield choice.get("text", "")
+
+
+def chat(
+    self,
+    prompt: str,
+    stream: bool = False,
+    **kwargs: Any,
+) -> Union[str, Generator[str, None, None]]:
+    """
+    Send a prompt and get a clean message response.
+    """
+    response = self.ask(prompt, stream=stream, **kwargs)
+
+    if stream:
+        # For streaming, extract text from each chunk
+        def extract_stream():
+            for chunk in response:
+                yield self.get_message({"text": chunk})
+
+        return extract_stream()
+    else:
+        return self.get_message(response)
+
+
+def get_message(self, response: Response) -> str:
+    """
+    Extract message text from response.
+    """
+    if isinstance(response, dict):
+        # Adjust based on your API's response structure
+        if "choices" in response:
+            return response["choices"][0].get("text", "")
+        elif "message" in response:
+            return response["message"].get("content", "")
+
+    return str(response)
 ```
 
 > [!NOTE]
@@ -218,37 +222,32 @@ from llm4free.llm.your_provider import YourProvider
 
 
 class TestYourProvider(unittest.TestCase):
-    
     def setUp(self):
         """Set up test fixtures."""
         self.api_key = "test-api-key"
         self.provider = YourProvider(api_key=self.api_key)
-    
-    @patch('llm4free.llm.your_provider.Session.post')
+
+    @patch("llm4free.llm.your_provider.Session.post")
     def test_chat(self, mock_post):
         """Test basic chat functionality."""
         # Mock API response
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "choices": [{"text": "Hello, World!"}]
-        }
+        mock_response.json.return_value = {"choices": [{"text": "Hello, World!"}]}
         mock_post.return_value = mock_response
-        
+
         # Test chat
         response = self.provider.chat("Hello")
         self.assertEqual(response, "Hello, World!")
-    
-    @patch('llm4free.llm.your_provider.Session.post')
+
+    @patch("llm4free.llm.your_provider.Session.post")
     def test_streaming(self, mock_post):
         """Test streaming response."""
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "choices": [{"text": "Chunk 1"}]
-        }
+        mock_response.json.return_value = {"choices": [{"text": "Chunk 1"}]}
         mock_post.return_value = mock_response
-        
+
         # Collect streamed response
         response = self.provider.chat("Test", stream=True)
         chunks = list(response)
@@ -335,9 +334,7 @@ class Completions(BaseCompletions):
                     finish_reason="stop",
                 )
             ],
-            usage=CompletionUsage(
-                prompt_tokens=0, completion_tokens=0, total_tokens=0
-            ),
+            usage=CompletionUsage(prompt_tokens=0, completion_tokens=0, total_tokens=0),
         )
 
     def _request(self, model: str, messages: List[Dict[str, Any]], timeout):
@@ -366,7 +363,7 @@ class Chat(BaseChat):
 
 
 class YourOpenAIProvider(OpenAICompatibleProvider):
-    required_auth = True          # False makes it eligible for the HTTP server
+    required_auth = True  # False makes it eligible for the HTTP server
     AVAILABLE_MODELS = ["model-1", "model-2"]
     default_model = "model-1"
 
@@ -424,6 +421,7 @@ def ask(self, prompt: str, **kwargs) -> Response:
 ```python
 import time
 
+
 def chat(self, prompt: str, **kwargs) -> str:
     """Add rate limiting support."""
     # Check if we need to wait
@@ -431,7 +429,7 @@ def chat(self, prompt: str, **kwargs) -> str:
         elapsed = time.time() - self.last_request_time
         if elapsed < self.min_request_interval:
             time.sleep(self.min_request_interval - elapsed)
-    
+
     self.last_request_time = time.time()
     # ... make request
 ```
@@ -457,6 +455,7 @@ def get_message(self, response: Response) -> str:
 
 ```python
 from typing import Any, Dict, Generator, Optional, Union
+
 
 def chat(
     self,
@@ -584,25 +583,20 @@ def __init__(self, is_conversation: bool = True, **kwargs):
     self.is_conversation = is_conversation
     self.conversation_history = []
 
+
 def chat(self, prompt: str, **kwargs) -> str:
     if self.is_conversation:
         # Add user message to history
-        self.conversation_history.append({
-            "role": "user",
-            "content": prompt
-        })
-    
+        self.conversation_history.append({"role": "user", "content": prompt})
+
     # Get response
     response = self.ask(prompt, **kwargs)
     message = self.get_message(response)
-    
+
     if self.is_conversation:
         # Add assistant response to history
-        self.conversation_history.append({
-            "role": "assistant",
-            "content": message
-        })
-    
+        self.conversation_history.append({"role": "assistant", "content": message})
+
     return message
 ```
 

@@ -2,13 +2,12 @@ import base64
 import random
 import re
 import time
-from typing import Any, Optional
-
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
+from typing import Optional
 
 from llm4free.AIbase import SimpleModelList
-from llm4free.Extra.cookie_harvester import CookieHarvester
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
+from llm4free.browser_requests.cdp import harvest_cookies
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.image_hosting import upload_image_with_fallback
@@ -210,9 +209,15 @@ class PerchanceAI(TTICompatibleProvider):
         harvest_timeout: int = 120,
     ) -> "PerchanceAI":
 
-        ch = CookieHarvester(headed=headed, timeout=harvest_timeout)
-        ch.harvest(url, wait=8.0, domain_filter=["perchance.org"])
-        session = ch.to_requests_session()
+        cookies = harvest_cookies(
+            url,
+            domains=["perchance.org"],
+            headless=not headed,
+            timeout=harvest_timeout,
+            wait=8.0,
+        )
+        session = requests.Session()
+        session.cookies.update(cookies)
 
         user_key = cls._extract_user_key(session) or ""
         return cls(session=session, user_key=user_key)
@@ -244,56 +249,33 @@ class PerchanceAI(TTICompatibleProvider):
         Requires headed=True so Cloudflare challenges can be solved.
         Returns the extracted 64-char hex key.
         """
-        import subprocess
+        from llm4free.browser_requests.cdp import SyncCDPSession
 
-        binary = "agent-browser"
-        try:
-            subprocess.run([binary, "close", "--all"], capture_output=True, timeout=10)
-        except Exception:
-            pass
-
-        open_args = ["open", "https://perchance.org/ai-text-to-image-generator"]
-        if headed:
-            open_args.insert(0, "--headed")
-        subprocess.run([binary] + open_args, capture_output=True, timeout=60)
-
-        time.sleep(8)
-
-        try:
-            r = subprocess.run(
-                [binary, "find", "text", "generate", "click"],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-        except Exception:
-            r = subprocess.run(
-                [binary, "eval", "document.querySelector('button')?.click()"],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-
-        time.sleep(10)
-
-        r = subprocess.run(
-            [binary, "state", "save", "/dev/stdout"],
-            capture_output=True,
-            text=True,
-            timeout=15,
+        session = SyncCDPSession(
+            headless=not headed,
+            launch_stealth_chrome=not headed,
         )
-
         try:
-            subprocess.run([binary, "close", "--all"], capture_output=True, timeout=10)
-        except Exception:
-            pass
+            session.start()
+            session.navigate("https://perchance.org/ai-text-to-image-generator")
+            time.sleep(8)
+            session.click_selector("button")
+            time.sleep(10)
+            urls = [r.get("url") or "" for r in session.network_requests]
+        finally:
+            session.close()
 
-        urls = r.stdout + r.stderr
-        match = re.search(r"userKey=([a-f0-9]{64})", urls)
-        if match:
-            key = match.group(1)
-            self.user_key = key
-            return key
+        for url in urls:
+            match = re.search(r"userKey=([a-f0-9]{64})", url)
+            if match:
+                key = match.group(1)
+                self.user_key = key
+                return key
+
+        raise RuntimeError(
+            "Could not extract userKey. "
+            "Try running with headed=True and solve the Cloudflare challenge."
+        )
 
         raise RuntimeError(
             "Could not extract userKey. "

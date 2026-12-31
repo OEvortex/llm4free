@@ -11,26 +11,27 @@ from __future__ import annotations
 import asyncio
 import json as _json
 from typing import Any, AsyncIterator, Callable, cast
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
-from .auth import AuthBase, resolve_auth
+from .auth import AuthBase
 from .client import (
     DEFAULT_HEADERS,
     _apply_auth,
     _follow_redirect,
     _needs_challenge,
+    _resolve_auth,
+    _resolve_proxy,
     make_request_spec,
 )
 from .exceptions import TooManyRedirects
 from .models import Cookies, Headers, Response
-from .netconfig import best_mount, env_proxy_for, netrc_auth, no_proxy_match
 from .sse import ServerSentEvent
 from .transport import get_async_transport
 from .transport.base import (
     DEFAULT_MAX_REDIRECTS,
+    REDIRECT_STATUSES,
     CertType,
     ProxyInfo,
-    REDIRECT_STATUSES,
     RequestSpec,
     Timeout,
     VerifyType,
@@ -221,37 +222,16 @@ class AsyncClient:
         self.mounts[prefix] = value
 
     def _resolve_proxy(self, url: str, proxies: Any) -> ProxyInfo | None:
-        if proxies:
-            purl = (
-                (proxies.get("https") or proxies.get("http") or proxies.get("all"))
-                if isinstance(proxies, dict)
-                else proxies
-            )
-            if purl:
-                return ProxyInfo.parse(purl)
-        mounted = best_mount(self.mounts, url)
-        if mounted:
-            return ProxyInfo.parse(mounted)
-        if self.proxy is not None:
-            return self.proxy
-        if self.trust_env:
-            parts = urlsplit(url)
-            if parts.scheme in ("http", "https") and not no_proxy_match(parts.hostname or ""):
-                env = env_proxy_for(parts.scheme, parts.hostname or "")
-                if env:
-                    return ProxyInfo.parse(env)
-        return None
+        return _resolve_proxy(
+            url,
+            proxies,
+            mounts=self.mounts,
+            proxy=self.proxy,
+            trust_env=self.trust_env,
+        )
 
     def _resolve_auth(self, auth: Any, url: str) -> AuthBase | Callable[[Headers], Headers] | None:
-        chosen = auth if auth is not None else self.auth
-        resolved = resolve_auth(chosen)
-        if resolved is None and self.trust_env:
-            host = urlsplit(url).hostname
-            if host:
-                creds = netrc_auth(host)
-                if creds:
-                    resolved = resolve_auth(creds)
-        return resolved
+        return _resolve_auth(auth, url, client_auth=self.auth, trust_env=self.trust_env)
 
     def _fire(self, kind: str, arg: Any) -> None:
         for callback in self.event_hooks.get(kind, ()):
@@ -295,16 +275,28 @@ class AsyncClient:
 
         def _spec_for(hdrs: Headers) -> RequestSpec:
             return make_request_spec(
-                method, url, params=params, headers=hdrs, cookies=jar,
-                json=json, data=data, files=files, base_url=self.base_url,
+                method,
+                url,
+                params=params,
+                headers=hdrs,
+                cookies=jar,
+                json=json,
+                data=data,
+                files=files,
+                base_url=self.base_url,
             )
 
         spec = _spec_for(req_headers)
         self._fire("request", spec)
 
         resp = await self._send_with_redirects(
-            spec, timeout=tmo, verify=vfy, cert=crtc,
-            allow_redirects=allow_redirects, stream=stream, proxy=proxy,
+            spec,
+            timeout=tmo,
+            verify=vfy,
+            cert=crtc,
+            allow_redirects=allow_redirects,
+            stream=stream,
+            proxy=proxy,
         )
 
         if authobj is not None and _needs_challenge(authobj) and resp.status_code == 401:
@@ -316,16 +308,28 @@ class AsyncClient:
                 spec = _spec_for(authed)
                 self._fire("request", spec)
                 resp = await self._send_with_redirects(
-                    spec, timeout=tmo, verify=vfy, cert=crtc,
-                    allow_redirects=allow_redirects, stream=stream, proxy=proxy,
+                    spec,
+                    timeout=tmo,
+                    verify=vfy,
+                    cert=crtc,
+                    allow_redirects=allow_redirects,
+                    stream=stream,
+                    proxy=proxy,
                 )
 
         self._fire("response", resp)
         return resp
 
     async def _send_with_redirects(
-        self, spec: RequestSpec, *, timeout: Timeout, verify: VerifyType,
-        cert: CertType, allow_redirects: bool, stream: bool, proxy: ProxyInfo | None,
+        self,
+        spec: RequestSpec,
+        *,
+        timeout: Timeout,
+        verify: VerifyType,
+        cert: CertType,
+        allow_redirects: bool,
+        stream: bool,
+        proxy: ProxyInfo | None,
     ) -> AsyncResponse:
         redirects = 0
         history: list[Response] = []

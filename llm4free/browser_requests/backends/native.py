@@ -12,18 +12,18 @@ N sessions share ONE browser process via the refcounted pool (low RAM).
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import asyncio
 import random
 from typing import Any, List, Optional
+
+from litprinter import ic
 
 from ..browserproc import acquire, release
 from ..native_cdp import CDPClient, CDPError
 from ..proxy_auth import ProxySpec, parse_proxy
 from ..stealth import STEALTH_INIT_JS
 from .base import BaseBackend
-
 
 
 class NativeCDPBackend(BaseBackend):
@@ -80,7 +80,6 @@ class NativeCDPBackend(BaseBackend):
         self._console_buffer: List[str] = []
         self.network_requests: List[dict] = []
         self.network_responses: List[dict] = []
-        self._dom_handle_cache: dict = {}
 
     # ------------------------------------------------------------------ #
     # Lifecycle
@@ -153,8 +152,7 @@ class NativeCDPBackend(BaseBackend):
             ua = masked_chrome_user_agent()
             for method, params in (
                 ("Network.setUserAgentOverride", {"userAgent": ua}),
-                ("Emulation.setUserAgentOverride",
-                 {"userAgent": ua, "platform": "Win32"}),
+                ("Emulation.setUserAgentOverride", {"userAgent": ua, "platform": "Win32"}),
             ):
                 try:
                     await client.call(method, params, session_id=sid)
@@ -193,9 +191,7 @@ class NativeCDPBackend(BaseBackend):
             await client.call(
                 "Fetch.enable",
                 {
-                    "patterns": (
-                        [{"urlPattern": "*"}] if spec.requires_auth else []
-                    ),
+                    "patterns": ([{"urlPattern": "*"}] if spec.requires_auth else []),
                     "handleAuthRequests": True,
                 },
                 session_id=sid,
@@ -256,9 +252,7 @@ class NativeCDPBackend(BaseBackend):
             return
         params = event.get("params") or {}
         text = " ".join(
-            str(arg.get("value", ""))
-            for arg in params.get("args", [])
-            if isinstance(arg, dict)
+            str(arg.get("value", "")) for arg in params.get("args", []) if isinstance(arg, dict)
         )
         if text:
             self._console_buffer.append(text)
@@ -269,8 +263,12 @@ class NativeCDPBackend(BaseBackend):
         params = event.get("params") or {}
         request = params.get("request") or {}
         self.network_requests.append(
-            {"url": request.get("url"), "method": request.get("method"),
-             "headers": request.get("headers"), "type": params.get("type")}
+            {
+                "url": request.get("url"),
+                "method": request.get("method"),
+                "headers": request.get("headers"),
+                "type": params.get("type"),
+            }
         )
 
     async def _response_sink(self, event: dict) -> None:
@@ -279,8 +277,12 @@ class NativeCDPBackend(BaseBackend):
         params = event.get("params") or {}
         response = params.get("response") or {}
         self.network_responses.append(
-            {"url": response.get("url"), "status": response.get("status"),
-             "headers": response.get("headers"), "type": params.get("type")}
+            {
+                "url": response.get("url"),
+                "status": response.get("status"),
+                "headers": response.get("headers"),
+                "type": params.get("type"),
+            }
         )
 
     # ------------------------------------------------------------------ #
@@ -299,14 +301,10 @@ class NativeCDPBackend(BaseBackend):
             return
         sid = self._flat_session
         load: asyncio.Task = asyncio.ensure_future(
-            client.wait_event(
-                "Page.loadEventFired", timeout=self.load_wait, session_filter=sid
-            )
+            client.wait_event("Page.loadEventFired", timeout=self.load_wait, session_filter=sid)
         )
         try:
-            await client.call(
-                "Page.navigate", {"url": url}, session_id=sid, timeout=self.load_wait
-            )
+            await client.call("Page.navigate", {"url": url}, session_id=sid, timeout=self.load_wait)
             try:
                 await asyncio.wait_for(asyncio.shield(load), self.load_wait)
             except asyncio.TimeoutError:
@@ -376,7 +374,8 @@ class NativeCDPBackend(BaseBackend):
             return []
         urls = [self._current_url] if urls is None else urls
         payload = await client.call(
-            "Network.getCookies", {"urls": urls},
+            "Network.getCookies",
+            {"urls": urls},
             session_id=self._flat_session,
         )
         return payload.get("cookies", []) or []
@@ -386,7 +385,8 @@ class NativeCDPBackend(BaseBackend):
         if not cookies or client is None or self._flat_session is None:
             return
         await client.call(
-            "Network.setCookies", {"cookies": cookies},
+            "Network.setCookies",
+            {"cookies": cookies},
             session_id=self._flat_session,
         )
 
@@ -403,9 +403,7 @@ class NativeCDPBackend(BaseBackend):
                 await self.start()
             await self._dispatch_click(x, y)
         except Exception:
-            await self.evaluate_js(
-                f"(document.elementFromPoint({x},{y})||{{}}).click?.()"
-            )
+            await self.evaluate_js(f"(document.elementFromPoint({x},{y})||{{}}).click?.()")
 
     async def _dispatch_click(self, x: int, y: int) -> None:
         client = self._client
@@ -419,7 +417,8 @@ class NativeCDPBackend(BaseBackend):
                 "Input.dispatchMouseEvent",
                 {
                     "type": button_type,
-                    "x": x, "y": y,
+                    "x": x,
+                    "y": y,
                     "button": "left",
                     "clickCount": 1,
                 },
@@ -451,8 +450,7 @@ class NativeCDPBackend(BaseBackend):
             )
         except Exception:
             await self.evaluate_js(
-                f"document.dispatchEvent(new MouseEvent('mousemove', "
-                f"{{clientX:{x}, clientY:{y}}}))"
+                f"document.dispatchEvent(new MouseEvent('mousemove', {{clientX:{x}, clientY:{y}}}))"
             )
 
     async def scroll(self, direction: str = "down", amount: int = 300) -> None:
@@ -519,6 +517,7 @@ class NativeCDPBackend(BaseBackend):
         if self._client is None:
             raise RuntimeError("backend not started; call start() first")
         if self._flat_session:
+
             def _wrap(event: dict, _destination=destination) -> None:
                 if not self._own(event):
                     return
@@ -526,6 +525,7 @@ class NativeCDPBackend(BaseBackend):
                     _destination.append(event["params"])
                 elif hasattr(_destination, "put_nowait"):
                     _destination.put_nowait(event)
+
             self._client.on_event(method, _wrap)
 
     def remove_event_handler(self, method: str, destination: Any) -> None:
@@ -542,12 +542,9 @@ class NativeCDPBackend(BaseBackend):
             return
         if self._target_id:
             try:
-                await client.call(
-                    "Target.closeTarget", {"targetId": self._target_id}, timeout=5
-                )
+                await client.call("Target.closeTarget", {"targetId": self._target_id}, timeout=5)
             except Exception:
                 pass
-        sid = self._flat_session
         self._flat_session = None
         try:
             await client.close()

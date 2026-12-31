@@ -40,7 +40,7 @@ from llm4free.llm.utils import (
 )
 
 BASE_URL = "https://www.ask-me-ai.app"
-APP_VERSION = "4.0.6+"
+APP_VERSION = "4.2.2"
 AVAILABLE_MODELS = ["askme"]
 
 _BUCKET_MS = 300_000
@@ -82,7 +82,9 @@ def _signing_key(bucket: int) -> bytes:
     for index, byte in enumerate(digest):
         lane = index % 8
         base, other = _KEY_SHIFT[lane], _KEY_MIX[lane]
-        key.append(((((byte ^ base) + (base & other) - (byte | other)) & 0xFF) ^ _KEY_XOR[lane]) & 0xFF)
+        key.append(
+            ((((byte ^ base) + (base & other) - (byte | other)) & 0xFF) ^ _KEY_XOR[lane]) & 0xFF
+        )
     return bytes(key)
 
 
@@ -142,7 +144,9 @@ def sign_token(device_id: str, now_ms: Optional[int] = None) -> str:
     tail = hashlib.sha256(mac + high.to_bytes(2, "big") + low.to_bytes(2, "big")).digest()
 
     signature = bytes(mac[i] if i % 2 == 0 else tail[i] for i in range(32))
-    return base64.urlsafe_b64encode(_scramble(bytes(body) + signature, (bucket * 31337) & 0x7FFFFFFF)).decode()
+    return base64.urlsafe_b64encode(
+        _scramble(bytes(body) + signature, (bucket * 31337) & 0x7FFFFFFF)
+    ).decode()
 
 
 def _iter_events(response: Any) -> Generator[Dict[str, Any], None, None]:
@@ -165,7 +169,14 @@ def _iter_events(response: Any) -> Generator[Dict[str, Any], None, None]:
             data = line[5:]
             if data.startswith(" "):
                 data = data[1:]
-            buffer = f"{buffer}\n{data}" if buffer else data
+            # AskMe emits one JSON object per `data:` line with no blank
+            # separator between events, so parse each line on its own.
+            try:
+                yield json.loads(data)
+            except json.JSONDecodeError:
+                buffer = f"{buffer}\n{data}" if buffer else data
+                continue
+            buffer = ""
     if buffer:
         try:
             yield json.loads(buffer)
@@ -205,7 +216,9 @@ class Completions(BaseCompletions):
         created_time = int(time.time())
 
         if stream:
-            return self._stream(request_id, created_time, model, normalized, message, previous, timeout)
+            return self._stream(
+                request_id, created_time, model, normalized, message, previous, timeout
+            )
 
         content = ""
         response_id: Optional[str] = None
@@ -223,6 +236,9 @@ class Completions(BaseCompletions):
                     response_id = str(event["responseId"])
         finally:
             response.close()
+
+        if not content.strip():
+            raise IOError("AskMe AI returned an empty reply")
 
         self._client._remember(normalized, content, response_id)
 
@@ -285,6 +301,9 @@ class Completions(BaseCompletions):
         finally:
             response.close()
 
+        if not "".join(parts).strip():
+            raise IOError("AskMe AI returned an empty reply")
+
         self._client._remember(normalized, "".join(parts), response_id)
 
         yield ChatCompletionChunk(
@@ -323,6 +342,7 @@ class AskMeAI(OpenAICompatibleProvider):
         self.device_id = device_id or str(uuid.uuid4())
         self.user_agent = LitAgent().random()
         self.last_response_id: Optional[str] = None
+        self._guest_token: Optional[str] = None
         self._time_offset_ms = 0
         self._last_messages: List[Dict[str, str]] = []
         self.chat = Chat(self)
@@ -336,11 +356,13 @@ class AskMeAI(OpenAICompatibleProvider):
         return SimpleModelList(type(self).AVAILABLE_MODELS)
 
     def _headers(self) -> Dict[str, str]:
-        return {
+        headers = {
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
             "Cache-Control": "no-cache",
-            "X-App-Token": sign_token(self.device_id, int(time.time() * 1000) + self._time_offset_ms),
+            "X-App-Token": sign_token(
+                self.device_id, int(time.time() * 1000) + self._time_offset_ms
+            ),
             "X-App-Version": APP_VERSION,
             "X-AskMe-Visualization-Protocol": "1",
             "X-AskMe-Streaming-Protocol": "1",
@@ -352,6 +374,41 @@ class AskMeAI(OpenAICompatibleProvider):
             "Origin": BASE_URL,
             "Referer": f"{BASE_URL}/",
         }
+        if self._guest_token:
+            headers["Authorization"] = f"Bearer {self._guest_token}"
+            headers["X-AskMe-Auth-Protocol"] = "1"
+        return headers
+
+    def _ensure_guest_token(self) -> None:
+        """Obtain an anonymous guest session token from /api/auth/guest.
+
+        The site now requires a signed-in (including guest) session to chat;
+        requests without one are answered with an "outdated version" notice.
+        """
+        if self._guest_token:
+            return
+        response = self.session.post(
+            f"{BASE_URL}/api/auth/guest",
+            json={"deviceId": self.device_id},
+            headers={
+                "Content-Type": "application/json",
+                "X-AskMe-Auth-Protocol": "1",
+                "User-Agent": self.user_agent,
+                "Origin": BASE_URL,
+                "Referer": f"{BASE_URL}/",
+            },
+            timeout=(30, self.timeout),
+            impersonate="chrome110",
+        )
+        if response.status_code >= 400:
+            raise IOError(
+                f"AskMe AI guest session failed ({response.status_code}): {response.text[:200]}"
+            )
+        data = response.json()
+        token = data.get("token")
+        if not token:
+            raise IOError("AskMe AI guest session returned no token")
+        self._guest_token = str(token)
 
     def _open_stream(self, message: str, previous: Optional[str], timeout: int) -> Any:
         payload: Dict[str, Any] = {
@@ -363,6 +420,8 @@ class AskMeAI(OpenAICompatibleProvider):
             payload["previousResponseId"] = previous
 
         body = json.dumps(payload)
+
+        self._ensure_guest_token()
 
         for attempt in range(2):
             response = self.session.post(
@@ -415,7 +474,7 @@ class AskMeAI(OpenAICompatibleProvider):
             and len(normalized) > len(previous)
             and normalized[: len(previous)] == previous
         ):
-            return self._flatten(normalized[len(previous):]), self.last_response_id
+            return self._flatten(normalized[len(previous) :]), self.last_response_id
         return self._flatten(normalized), None
 
     @staticmethod
@@ -438,13 +497,16 @@ class AskMeAI(OpenAICompatibleProvider):
         self._last_messages = normalized + [{"role": "assistant", "content": reply}]
         self.last_response_id = response_id
 
+
 if __name__ == "__main__":
     import sys
 
     provider = AskMeAI()
     messages = [{"role": "user", "content": "Hello, how are you?"}]
     try:
-        completion = provider.chat.completions.create(model=provider.default_model, messages=messages)
+        completion = provider.chat.completions.create(
+            model=provider.default_model, messages=messages
+        )
         message = completion.choices[0].message
         print(message.content if message else "")
     except Exception as e:

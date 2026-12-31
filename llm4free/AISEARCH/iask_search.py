@@ -4,10 +4,10 @@ import urllib.parse
 from typing import Any, AsyncIterator, Dict, Generator, Literal, Optional, Union, cast
 
 import lxml.html
-from llm4free.browser_requests._http.compat import AsyncSession
 
 from llm4free import exceptions
 from llm4free.AIbase import AISearch, SearchResponse
+from llm4free.browser_requests._http.compat import AsyncSession
 from llm4free.litagent import LitAgent
 from llm4free.scout import Scout
 
@@ -323,7 +323,7 @@ class IAsk(AISearch):
                     "Failed to generate response - "
                     f"({response.status_code}, {getattr(response, 'reason', '')}) - {getattr(response, 'text', '')}"
                 )
-            return self._extract_answer(getattr(response, 'text', '') or '')
+            return self._extract_answer(getattr(response, "text", "") or "")
 
         # For non-streaming, collect all chunks and return a single response
         if not stream:

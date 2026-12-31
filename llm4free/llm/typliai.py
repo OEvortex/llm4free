@@ -1,243 +1,303 @@
-"""
-TypliAI OpenAI-compatible provider.
+"""Typli AI provider (https://typli.ai), browser-driven.
+
+Reverse-engineered from live traffic:
+
+* ``POST /api/chat2`` is protected by Vercel's firewall: a plain HTTP client
+  gets ``403 {"error":{"code":"403","message":"Forbidden"}}`` no matter which
+  headers or TLS fingerprint it presents, while a real Chrome session passes.
+* The call needs the page's ``<meta name="csrf-token">`` value echoed in the
+  ``x-csrf-token`` header, plus a ``sessionId`` from ``GET /api/sessions``.
+* The body carries UI-style messages:
+  ``{"sessionId": ..., "modelId": ..., "messages": [{"id", "role", "parts":
+  [{"type": "text", "text": ...}]}], "trigger": "submit-message"}``.
+* Replies stream AI-SDK events: ``data: {"type":"text-delta","delta":"OK"}``
+  and terminate with ``data: [DONE]``.
+
+Because the firewall decision is browser-only, the request is issued from
+inside the page and its events are relayed through console logging.
 """
 
+import asyncio
 import json
-import random
-import string
+import queue
+import threading
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional, Union, cast
-from urllib.parse import unquote
+from typing import Any, Dict, Generator, Iterable, List, Optional
 
-from llm4free.browser_requests._http.compat import Session
-
-from llm4free.litagent import LitAgent
+from llm4free.browser_requests.cdp import CDPSession
 from llm4free.llm.base import (
     BaseChat,
-    BaseCompletions,
+    BrowserStreamCompletions,
     OpenAICompatibleProvider,
     SimpleModelList,
 )
-from llm4free.llm.utils import (
-    ChatCompletion,
-    ChatCompletionChunk,
-    ChatCompletionMessage,
-    Choice,
-    ChoiceDelta,
-    CompletionUsage,
-    format_prompt,
+from llm4free.llm.utils import wait_for_page
+
+CHAT_PAGE_URL = "https://typli.ai/ai-chat"
+CHAT_API = "/api/chat2"
+SESSIONS_API = "/api/sessions"
+
+_EVENT_PREFIX = "TYPLI_EVENT:"
+_ERROR_PREFIX = "TYPLI_ERR:"
+_DONE_MARKER = "TYPLI_DONE"
+
+_CONSOLE_POLL_JS = (
+    "(function(){"
+    "var a=window.__llm4free_console||[];"
+    "var i=window.__typli_cursor||0;"
+    "window.__typli_cursor=a.length;"
+    "return a.slice(i).join('\\n');"
+    "})()"
 )
 
+# Persistent session (browser start-up dominates the request latency).
+_typli_session: Optional[CDPSession] = None
+_typli_session_lock = threading.Lock()
+_typli_initialized = False
 
-def generate_random_id(length=16):
-    """Generates a random alphanumeric string."""
-    characters = string.ascii_letters + string.digits
-    return "".join(random.choice(characters) for i in range(length))
+
+async def _ensure_session() -> CDPSession:
+    """Return a live CDP session parked on the Typli chat page."""
+    global _typli_session, _typli_initialized
+    if _typli_session is not None and _typli_initialized:
+        try:
+            await _typli_session.get_title()
+            return _typli_session
+        except Exception:
+            try:
+                await _typli_session.close()
+            except Exception:
+                pass
+            _typli_session = None
+            _typli_initialized = False
+
+    with _typli_session_lock:
+        session = CDPSession(headless=True)
+        await session.start()
+        await session.navigate(CHAT_PAGE_URL)
+        await session.install_console_capture()
+        await session.evaluate_js("window.__llm4free_console = []; window.__typli_cursor = 0;")
+        _typli_session = session
+        _typli_initialized = True
+        return session
 
 
-class Completions(BaseCompletions):
-    def __init__(self, client: "TypliAI"):
-        self._client = client
+def _build_script(messages: List[Dict[str, Any]], model: str) -> str:
+    """Build the in-page script that posts a chat turn and logs its events."""
+    ui_messages: List[Dict[str, Any]] = []
+    system_parts: List[str] = []
+    for message in messages:
+        role = message.get("role", "user")
+        content = message.get("content", "")
+        if isinstance(content, list):
+            content = "\n".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict) and part.get("type") == "text"
+            )
+        content = content if isinstance(content, str) else str(content)
+        if role == "system":
+            system_parts.append(content)
+            continue
+        if role not in ("user", "assistant"):
+            continue
+        ui_messages.append(
+            {
+                "id": uuid.uuid4().hex[:12],
+                "role": role,
+                "parts": [{"type": "text", "text": content}],
+            }
+        )
+    if system_parts and ui_messages and ui_messages[0]["role"] == "user":
+        prefix = "\n\n".join(system_parts)
+        ui_messages[0]["parts"][0]["text"] = f"{prefix}\n\n{ui_messages[0]['parts'][0]['text']}"
 
+    body = {
+        "sessionId": None,
+        "modelId": model,
+        "imageModelId": None,
+        "imageResolution": None,
+        "imageAspectRatio": None,
+        "id": uuid.uuid4().hex,
+        "messages": ui_messages,
+        "trigger": "submit-message",
+    }
+
+    return f"""
+(async () => {{
+  const body = {json.dumps(body)};
+  const log = (m) => console.log(m);
+  try {{
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    const csrf = meta ? meta.getAttribute('content') : null;
+    if (!csrf) {{
+      log('{_ERROR_PREFIX}no csrf-token meta on the page');
+      return;
+    }}
+    if (!window.__typli_session) {{
+      const s = await fetch('{SESSIONS_API}', {{
+        headers: {{'Content-Type': 'application/json', 'x-csrf-token': csrf}}
+      }});
+      if (s.ok) {{
+        const d = await s.json();
+        window.__typli_session = d.id || d.sessionId || null;
+      }}
+    }}
+    body.sessionId = window.__typli_session;
+
+    const resp = await fetch('{CHAT_API}', {{
+      method: 'POST',
+      headers: {{'content-type': 'application/json', 'x-csrf-token': csrf}},
+      body: JSON.stringify(body)
+    }});
+    if (!resp.ok) {{
+      log('{_ERROR_PREFIX}' + resp.status + ' ' + (await resp.text()).slice(0, 300));
+      return;
+    }}
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {{
+      const {{done, value}} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {{stream: true}});
+      const lines = buffer.split('\\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {{
+        if (line.trim()) log('{_EVENT_PREFIX}' + line);
+      }}
+    }}
+    if (buffer.trim()) log('{_EVENT_PREFIX}' + buffer);
+    log('{_DONE_MARKER}');
+  }} catch (err) {{
+    log('{_ERROR_PREFIX}' + (err && err.stack ? err.stack : String(err)));
+  }}
+}})();
+"""
+
+
+def _content_from_event(event: Dict[str, Any]) -> Optional[str]:
+    """Return the text an AI-SDK event contributes, if any."""
+    event_type = event.get("type", "")
+    if event_type == "error" or event.get("error"):
+        raise IOError(
+            f"TypliAI stream error: {event.get('errorText') or event.get('error') or event}"
+        )
+    if event_type == "text-delta" and isinstance(event.get("delta"), str):
+        return event["delta"]
+    return None
+
+
+async def _run_browser(
+    messages: List[Dict[str, Any]],
+    model: str,
+    timeout: int,
+    output: "queue.Queue",
+) -> None:
+    try:
+        session = await _ensure_session()
+        await session.evaluate_js("window.__typli_cursor = 0;")
+        await session.evaluate_js_stdin(_build_script(messages, model))
+
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                chunk = await session.evaluate_js(_CONSOLE_POLL_JS)
+            except Exception:
+                await wait_for_page(session, "document.readyState === 'complete'", timeout=0.5)
+                continue
+            if isinstance(chunk, str) and chunk:
+                for line in chunk.split("\n"):
+                    if not line:
+                        continue
+                    if line.startswith(_ERROR_PREFIX):
+                        output.put(("error", line[len(_ERROR_PREFIX) :].strip()))
+                        return
+                    if line.startswith(_DONE_MARKER):
+                        output.put(("done", None))
+                        return
+                    if not line.startswith(_EVENT_PREFIX):
+                        continue
+                    raw = line[len(_EVENT_PREFIX) :].strip()
+                    if not raw or raw.startswith(("event:", ":")):
+                        continue
+                    if raw.startswith("data:"):
+                        raw = raw[5:].strip()
+                    if not raw or raw == "[DONE]":
+                        continue
+                    try:
+                        event = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    text = _content_from_event(event)
+                    if text:
+                        output.put(("delta", text))
+            await wait_for_page(
+                session,
+                "(window.__llm4free_console||[]).length > window.__typli_cursor",
+                timeout=0.5,
+            )
+
+        output.put(("error", f"timed out after {timeout}s waiting for TypliAI"))
+    except Exception as exc:
+        output.put(("error", str(exc)))
+        global _typli_session, _typli_initialized
+        if _typli_session:
+            try:
+                await _typli_session.close()
+            except Exception:
+                pass
+            _typli_session = None
+            _typli_initialized = False
+
+
+def _stream_conversation(
+    messages: List[Dict[str, Any]], model: str, timeout: int = 180
+) -> Generator[str, None, None]:
+    """Yield text deltas for one chat turn."""
+    output: "queue.Queue" = queue.Queue()
+
+    def worker() -> None:
+        try:
+            asyncio.run(_run_browser(messages, model, timeout, output))
+        except Exception as exc:
+            output.put(("error", str(exc)))
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+
+    produced = False
+    while True:
+        try:
+            kind, value = output.get(timeout=timeout + 60)
+        except queue.Empty:
+            raise IOError("TypliAI request timed out")
+        if kind == "delta":
+            produced = True
+            yield value
+        elif kind == "error":
+            raise IOError(f"TypliAI request failed: {value}")
+        else:
+            if not produced:
+                raise IOError("TypliAI request failed: empty response")
+            return
+
+
+class Completions(BrowserStreamCompletions):
     def create(
         self,
         *,
         model: str = "openai/gpt-4o-mini",
-        messages: List[Dict[str, Any]],
-        stream: bool = False,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        timeout: Optional[int] = None,
-        proxies: Optional[Dict[str, str]] = None,
+        messages: List[Dict[str, str]],
         **kwargs: Any,
     ) -> Any:
-        """
-        Creates a model response for the given chat conversation.
-        """
-        request_id = f"chatcmpl-{uuid.uuid4()}"
-        created_time = int(time.time())
+        self._client._active_model = model
+        return super().create(model=model, messages=messages, **kwargs)
 
-        if stream:
-            return self._create_stream(request_id, created_time, model, messages, timeout, proxies)
-        else:
-            return self._create_non_stream(
-                request_id, created_time, model, messages, timeout, proxies
-            )
-
-    def _create_stream(
-        self,
-        request_id: str,
-        created_time: int,
-        model: str,
-        messages: List[Dict[str, Any]],
-        timeout: Optional[int] = None,
-        proxies: Optional[Dict[str, str]] = None,
-    ) -> Generator[ChatCompletionChunk, None, None]:
-        """Implementation for streaming chat completions."""
-        try:
-            # Initialize session to get CSRF token
-            self._client._init_session(proxies=proxies)
-
-            chat_messages = []
-            for m in messages:
-                role = m.get("role", "user")
-                content = str(m.get("content", ""))
-                chat_messages.append(
-                    {
-                        "id": generate_random_id(),
-                        "role": role,
-                        "parts": [{"type": "text", "text": content}],
-                    }
-                )
-
-            payload = {
-                "modelId": model,
-                "id": generate_random_id(),
-                "messages": chat_messages,
-                "trigger": "submit-message",
-            }
-
-            response = self._client.session.post(
-                self._client.api_endpoint,
-                headers=self._client.headers,
-                json=payload,
-                stream=True,
-                timeout=timeout or self._client.timeout,
-                impersonate="chrome120",
-                proxies=proxies or self._client.proxies,
-            )
-
-            if not response.ok:
-                raise IOError(f"TypliAI request failed: {response.status_code} - {response.text}")
-
-            full_content = ""
-            full_reasoning = ""
-            completion_tokens = 0
-
-            # Parse SSE stream manually
-            for chunk in response.iter_content(chunk_size=None):
-                if not chunk:
-                    continue
-
-                # Decode bytes to string if needed
-                if isinstance(chunk, bytes):
-                    chunk = chunk.decode("utf-8")
-
-                # Parse SSE data lines
-                for line in chunk.split("\n"):
-                    line = line.strip()
-                    if not line.startswith("data: "):
-                        continue
-
-                    data = line[6:]  # Remove "data: " prefix
-                    if data == "[DONE]":
-                        break
-
-                    # Parse JSON
-                    try:
-                        item = json.loads(data)
-                    except json.JSONDecodeError:
-                        continue
-
-                    if not item or not isinstance(item, dict):
-                        continue
-
-                    item_type = item.get("type")
-
-                    # Handle reasoning-delta (reasoning/thinking content)
-                    if item_type == "reasoning-delta":
-                        reasoning_delta = item.get("delta", "")
-                        if reasoning_delta:
-                            full_reasoning += reasoning_delta
-                            delta = ChoiceDelta(
-                                reasoning_content=reasoning_delta,
-                                reasoning=full_reasoning,
-                                role="assistant" if completion_tokens == 0 else None,
-                            )
-                            choice = Choice(index=0, delta=delta, finish_reason=None)
-                            chunk = ChatCompletionChunk(
-                                id=request_id, choices=[choice], created=created_time, model=model
-                            )
-                            yield chunk
-
-                    # Handle text-delta (actual response content)
-                    elif item_type == "text-delta":
-                        text_delta = item.get("delta", "")
-                        if text_delta:
-                            full_content += text_delta
-                            completion_tokens += 1
-                            delta = ChoiceDelta(
-                                content=text_delta,
-                                reasoning_content=None,
-                                reasoning=None,
-                                role="assistant" if completion_tokens == 1 else None,
-                            )
-                            choice = Choice(index=0, delta=delta, finish_reason=None)
-                            chunk = ChatCompletionChunk(
-                                id=request_id, choices=[choice], created=created_time, model=model
-                            )
-                            yield chunk
-
-            # Final chunk
-            choice = Choice(
-                index=0,
-                delta=ChoiceDelta(
-                    content=None,
-                    reasoning_content=None,
-                    reasoning=None,
-                ),
-                finish_reason="stop",
-            )
-            yield ChatCompletionChunk(
-                id=request_id, choices=[choice], created=created_time, model=model
-            )
-
-        except Exception as e:
-            raise IOError(f"TypliAI stream request failed: {e}") from e
-
-    def _create_non_stream(
-        self,
-        request_id: str,
-        created_time: int,
-        model: str,
-        messages: List[Dict[str, Any]],
-        timeout: Optional[int] = None,
-        proxies: Optional[Dict[str, str]] = None,
-    ) -> ChatCompletion:
-        """Implementation for non-streaming chat completions."""
-        full_content = ""
-        full_reasoning = ""
-
-        for chunk in self._create_stream(request_id, created_time, model, messages, timeout, proxies):
-            delta = chunk.choices[0].delta
-
-            # Accumulate reasoning content
-            if delta and delta.reasoning_content:
-                full_reasoning += delta.reasoning_content
-
-            # Accumulate text content
-            if delta and delta.content:
-                full_content += delta.content
-
-        message = ChatCompletionMessage(
-            role="assistant",
-            content=full_content,
-            reasoning_content=full_reasoning if full_reasoning else None,
-            reasoning=full_reasoning if full_reasoning else None,
-        )
-        choice = Choice(index=0, message=message, finish_reason="stop")
-        prompt_words = sum(len(str(m.get("content", "")).split()) for m in messages)
-        completion_words = len(full_content.split())
-        usage = CompletionUsage(
-            prompt_tokens=prompt_words,
-            completion_tokens=completion_words,
-            total_tokens=prompt_words + completion_words,
-        )
-
-        return ChatCompletion(
-            id=request_id, choices=[choice], created=created_time, model=model, usage=usage
+    def _stream_conversation(self, messages: List[Dict[str, Any]], timeout: int) -> Iterable[str]:
+        return _stream_conversation(
+            messages, getattr(self._client, "_active_model", None) or DEFAULT_MODEL, timeout
         )
 
 
@@ -247,11 +307,10 @@ class Chat(BaseChat):
 
 
 class TypliAI(OpenAICompatibleProvider):
-    """
-    OpenAI-compatible client for TypliAI.
-    """
+    """OpenAI-compatible client for Typli AI."""
 
     required_auth = False
+    timeout = 180
 
     AVAILABLE_MODELS = [
         "openai/gpt-4o-mini",
@@ -278,136 +337,32 @@ class TypliAI(OpenAICompatibleProvider):
         "alibaba/qwen-3.8-max-pro",
     ]
 
-    def __init__(self, timeout: int = 60, proxies: Optional[dict] = None, browser: str = "chrome"):
+    def __init__(
+        self,
+        timeout: int = 180,
+        proxies: Optional[dict] = None,
+        browser: str = "chrome",
+    ):
+        super().__init__(proxies=proxies)
+        del browser
         self.timeout = timeout
         self.proxies = proxies or {}
-        # Use the new chat2 API endpoint
-        self.api_endpoint = "https://typli.ai/api/chat2"
-
-        self.session = Session()
-        self.agent = LitAgent() if LitAgent else None
-        user_agent = (
-            self.agent.random()
-            if self.agent
-            else "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
-        )
-
-        self.headers = {
-            "accept": "*/*",
-            "accept-language": "en-US,en;q=0.9,en-IN;q=0.8",
-            "content-type": "application/json",
-            "dnt": "1",
-            "origin": "https://typli.ai",
-            "priority": "u=1, i",
-            "referer": "https://typli.ai/ai-chat",
-            "sec-ch-ua": '"Not:A-Brand";v="99", "Microsoft Edge";v="145", "Chromium";v="145"',
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": '"Windows"',
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "same-origin",
-            "sec-gpc": "1",
-            "user-agent": user_agent,
-        }
-
-        try:
-            h = getattr(self.session, 'headers', None)
-            if h is None:
-                self.session.headers = dict(self.headers)
-            else:
-                try:
-                    h.update(self.headers)
-                    self.session.headers = h
-                except Exception:
-                    self.session.headers = dict(h)
-                    self.session.headers.update(self.headers)
-        except Exception:
-            self.session.headers = dict(self.headers)
-        if proxies:
-            try:
-                p = getattr(self.session, 'proxies', None)
-                pd = dict(proxies)
-                if p is None:
-                    self.session.proxies = pd
-                else:
-                    try:
-                        p.update(pd)
-                        self.session.proxies = p
-                    except Exception:
-                        self.session.proxies = {**dict(p), **pd}
-            except Exception:
-                self.session.proxies = dict(proxies) if proxies else getattr(self.session, 'proxies', {})
-
+        self._active_model = self.AVAILABLE_MODELS[0]
         self.chat = Chat(self)
-
-    def _init_session(self, proxies: Optional[Dict[str, str]] = None) -> None:
-        """Initialize session by visiting the page to get CSRF token and cookies."""
-        try:
-            # Visit the page first to get CSRF token cookie
-            self.session.get(
-                "https://typli.ai/ai-chat",
-                headers=self.headers,
-                timeout=self.timeout,
-                impersonate="chrome120",
-                proxies=proxies or self.proxies,
-            )
-            # Extract CSRF token from cookies and decode it
-            csrf_token = self.session.cookies.get("csrf-token")
-            if csrf_token:
-                # URL decode the CSRF token
-                csrf_decoded = unquote(csrf_token)
-                # Add x-csrf-token header with the decoded value
-                self.headers["x-csrf-token"] = csrf_decoded
-                # Update session headers
-                self.session.headers.update(self.headers)
-        except Exception:
-            # Continue even if init fails - cookies might still work
-            pass
 
     @property
     def models(self) -> SimpleModelList:
         return SimpleModelList(type(self).AVAILABLE_MODELS)
 
 
+DEFAULT_MODEL = TypliAI.AVAILABLE_MODELS[0]
+
+
 if __name__ == "__main__":
     client = TypliAI()
     print(f"Available models: {client.models.list()}")
-
-    test_model = "deepseek/deepseek-v4-1-flash-pro"
-
-    # Test non-streaming with reasoning model
-    print("\n=== Testing Non-Streaming with Reasoning Model ===")
     response = client.chat.completions.create(
-        model=test_model,
+        model="openai/gpt-4o-mini",
         messages=[{"role": "user", "content": "Hello! How are you?"}],
-        stream=False,
     )
-    if isinstance(response, ChatCompletion):
-        msg = response.choices[0].message
-        if msg and msg.content:
-            print(f"Response: {msg.content}")
-        if msg and msg.reasoning_content:
-            print(f"Reasoning: {msg.reasoning_content[:100]}...")
-    else:
-        print(f"Response: {response}")
-
-    # Test streaming with reasoning model
-    print("\n=== Testing Streaming with Reasoning Model ===")
-    stream_resp = client.chat.completions.create(
-        model=test_model,
-        messages=[{"role": "user", "content": "Hello!"}],
-        stream=True,
-    )
-    if hasattr(stream_resp, "__iter__") and not isinstance(
-        stream_resp, (str, bytes, ChatCompletion)
-    ):
-        for chunk in cast(Generator[ChatCompletionChunk, None, None], stream_resp):
-            delta = chunk.choices[0].delta
-            if delta:
-                if delta.reasoning_content:
-                    print(delta.reasoning_content, end="", flush=True)
-                if delta.content:
-                    print(delta.content, end="", flush=True)
-    else:
-        print(stream_resp)
-    print()
+    print(response.choices[0].message.content if response.choices[0].message else "")

@@ -139,13 +139,16 @@ Handles async iterables automatically:
 ```python
 import asyncio
 
+
 async def async_data_source():
     yield 'data: {"message": "hello"}'
     yield 'data: {"message": "world"}'
 
+
 async def process_async():
     async for item in sanitize_stream(async_data_source()):
         print(item)
+
 
 asyncio.run(process_async())
 ```
@@ -250,7 +253,7 @@ for item in sanitize_stream(
     data,
     skip_regexes=skip_regexes,
     extract_regexes=extract_regexes,
-    to_json=False  # Since we're extracting strings
+    to_json=False,  # Since we're extracting strings
 ):
     print(item)  # "Hello", "World"
 ```
@@ -261,8 +264,9 @@ for item in sanitize_stream(
 def extract_important_data(content):
     """Extract only important fields from parsed JSON."""
     if isinstance(content, dict):
-        return {k: v for k, v in content.items() if k.startswith('important_')}
+        return {k: v for k, v in content.items() if k.startswith("important_")}
     return content
+
 
 data = [
     'data: {"important_field": "keep", "noise": "ignore"}',
@@ -284,17 +288,14 @@ def custom_error_handler(exception, raw_chunk):
         return {"status": "partial", "raw": raw_chunk}
     return None  # Skip this chunk
 
+
 data = [
     'data: {"valid": "json"}',
-    'data: {invalid json with partial_data}',
-    'data: {completely broken}',
+    "data: {invalid json with partial_data}",
+    "data: {completely broken}",
 ]
 
-for item in sanitize_stream(
-    data,
-    error_handler=custom_error_handler,
-    yield_raw_on_error=False
-):
+for item in sanitize_stream(data, error_handler=custom_error_handler, yield_raw_on_error=False):
     print(item)
 ```
 
@@ -302,13 +303,13 @@ for item in sanitize_stream(
 
 ```python
 # Process file-like objects
-with open('data.jsonl', 'r') as f:
+with open("data.jsonl", "r") as f:
     for item in sanitize_stream(f, intro_value="", to_json=True):
         print(item)
 
 # Process bytes from file
-with open('data.txt', 'rb') as f:
-    for item in sanitize_stream(f, encoding='utf-8'):
+with open("data.txt", "rb") as f:
+    for item in sanitize_stream(f, encoding="utf-8"):
         print(item)
 ```
 
@@ -317,8 +318,9 @@ with open('data.txt', 'rb') as f:
 ```python
 import requests
 
+
 def process_streaming_api():
-    response = requests.get('https://api.example.com/stream', stream=True)
+    response = requests.get("https://api.example.com/stream", stream=True)
 
     # Process raw chunks
     for chunk in sanitize_stream(response.iter_content(chunk_size=1024), raw=True):
@@ -337,29 +339,33 @@ The `output_formatter` parameter allows you to transform each output item into a
 from llm4free.sanitize import sanitize_stream
 import time
 
+
 # Simple custom formatter - wrap content in a dict with timestamp
 def simple_formatter(content):
-    return {'text': content, 'timestamp': time.time()}
+    return {"text": content, "timestamp": time.time()}
+
 
 data = ['data: {"message": "Hello"}', 'data: {"message": "World"}']
 for item in sanitize_stream(data, output_formatter=simple_formatter):
     print(item)  # {'text': {'message': 'Hello'}, 'timestamp': 1234567890.123}
 
+
 # Message format with role
 def message_formatter(content):
-    return {'role': 'assistant', 'content': content}
+    return {"role": "assistant", "content": content}
+
 
 for item in sanitize_stream(data, output_formatter=message_formatter):
     print(item)  # {'role': 'assistant', 'content': {'message': 'Hello'}}
 
+
 # Custom OpenAI-like response format
 def openai_formatter(content):
-    return {
-        'choices': [{'message': {'role': 'assistant', 'content': content}}]
-    }
+    return {"choices": [{"message": {"role": "assistant", "content": content}}]}
+
 
 for item in sanitize_stream(data, output_formatter=openai_formatter):
-    print(item['choices'][0]['message']['content'])
+    print(item["choices"][0]["message"]["content"])
 ```
 
 ### Decorator Usage
@@ -367,18 +373,21 @@ for item in sanitize_stream(data, output_formatter=openai_formatter):
 ```python
 from llm4free.sanitize import sanitize_stream_decorator, lit_streamer
 
+
 # Basic decorator
 @sanitize_stream_decorator
 def api_data_generator():
     yield 'data: {"result": 1}'
     yield 'data: {"result": 2}'
 
+
 # Decorator with parameters
 @lit_streamer(skip_markers=["[DONE]"], to_json=True)
 def streaming_response():
     yield 'data: {"message": "hello"}'
     yield 'data: {"message": "world"}'
-    yield '[DONE]'
+    yield "[DONE]"
+
 
 # Async decorator
 @sanitize_stream_decorator(to_json=True)
@@ -398,11 +407,7 @@ END_DATA
 other content
 """
 
-for item in sanitize_stream(
-    data,
-    start_marker="START_DATA",
-    end_marker="END_DATA"
-):
+for item in sanitize_stream(data, start_marker="START_DATA", end_marker="END_DATA"):
     print(item)  # Only processes content between markers
 ```
 
@@ -411,22 +416,19 @@ for item in sanitize_stream(
 ```python
 # Extract different types of content with multiple patterns
 data = [
-    'log: [INFO] User login: john_doe',
-    'log: [ERROR] Failed attempt from 192.168.1.1',
-    'log: [INFO] User logout: jane_smith',
+    "log: [INFO] User login: john_doe",
+    "log: [ERROR] Failed attempt from 192.168.1.1",
+    "log: [INFO] User logout: jane_smith",
 ]
 
 # Extract usernames from INFO logs and IPs from ERROR logs
 extract_regexes = [
-    r'\[INFO\] User \w+: (\w+)',  # Extract usernames
-    r'\[ERROR\].*?(\d+\.\d+\.\d+\.\d+)',  # Extract IP addresses
+    r"\[INFO\] User \w+: (\w+)",  # Extract usernames
+    r"\[ERROR\].*?(\d+\.\d+\.\d+\.\d+)",  # Extract IP addresses
 ]
 
 for item in sanitize_stream(
-    data,
-    intro_value="log: ",
-    extract_regexes=extract_regexes,
-    to_json=False
+    data, intro_value="log: ", extract_regexes=extract_regexes, to_json=False
 ):
     print(item)  # "john_doe", "192.168.1.1", "jane_smith"
 ```
@@ -448,25 +450,25 @@ The module handles several types of errors gracefully:
 def comprehensive_error_handler(exception, raw_chunk):
     """Comprehensive error handling with logging and recovery."""
     import logging
-    
+
     if isinstance(exception, json.JSONDecodeError):
         logging.warning(f"JSON decode error: {exception}")
         # Try to fix common JSON issues
-        if raw_chunk.endswith(','):
+        if raw_chunk.endswith(","):
             try:
                 return json.loads(raw_chunk[:-1])
             except:
                 pass
-    
+
     # Log other errors
     logging.error(f"Processing error: {type(exception).__name__}: {exception}")
-    
+
     # Return structured error info
     return {
         "error": True,
         "error_type": type(exception).__name__,
         "raw_content": raw_chunk,
-        "timestamp": time.time()
+        "timestamp": time.time(),
     }
 ```
 
@@ -476,7 +478,7 @@ def comprehensive_error_handler(exception, raw_chunk):
 # Handle mixed content types gracefully
 mixed_data = [
     'data: {"valid": "json"}',
-    'data: invalid json content',
+    "data: invalid json content",
     'data: {"another": "valid"}',
     b'data: {"bytes": "content"}',  # Mixed bytes and strings
 ]
@@ -484,7 +486,7 @@ mixed_data = [
 for item in sanitize_stream(
     mixed_data,
     yield_raw_on_error=True,  # Keep processing on errors
-    encoding_errors='ignore'  # Skip problematic bytes
+    encoding_errors="ignore",  # Skip problematic bytes
 ):
     print(type(item), item)
 ```
@@ -505,9 +507,9 @@ for item in sanitize_stream(
 2. **Regex Compilation**: Pre-compile regex patterns for better performance
    ```python
    import re
-   
+
    # Pre-compiled patterns are more efficient
-   skip_patterns = [re.compile(r'debug|trace'), re.compile(r'temporary')]
+   skip_patterns = [re.compile(r"debug|trace"), re.compile(r"temporary")]
    sanitize_stream(data, skip_regexes=skip_patterns)
    ```
 
@@ -524,7 +526,7 @@ for item in sanitize_stream(
 4. **Encoding Selection**: Choose appropriate encoding for your data
    ```python
    # Use specific encoding if known
-   sanitize_stream(data, encoding='latin1')  # Faster than utf-8 for some data
+   sanitize_stream(data, encoding="latin1")  # Faster than utf-8 for some data
    ```
 
 ## Troubleshooting
@@ -551,7 +553,7 @@ import re
 
 # Test regex patterns first
 try:
-    pattern = re.compile(r'your_pattern_here')
+    pattern = re.compile(r"your_pattern_here")
     sanitize_stream(data, skip_regexes=[pattern])
 except re.error as e:
     print(f"Invalid regex: {e}")
@@ -578,16 +580,17 @@ def json_fixer(exception, chunk):
     # Try common fixes
     fixes = [
         lambda x: x.replace("'", '"'),  # Single to double quotes
-        lambda x: x + '}',              # Add missing closing brace
-        lambda x: x.rstrip(',')         # Remove trailing comma
+        lambda x: x + "}",  # Add missing closing brace
+        lambda x: x.rstrip(","),  # Remove trailing comma
     ]
-    
+
     for fix in fixes:
         try:
             return json.loads(fix(chunk))
         except:
             continue
     return None
+
 
 sanitize_stream(data, error_handler=json_fixer)
 ```
@@ -597,7 +600,7 @@ sanitize_stream(data, error_handler=json_fixer)
 **Solution**:
 ```python
 # Try multiple encodings
-encodings = ['utf-8', 'latin1', 'cp1252', 'iso-8859-1']
+encodings = ["utf-8", "latin1", "cp1252", "iso-8859-1"]
 
 for encoding in encodings:
     try:
@@ -607,7 +610,7 @@ for encoding in encodings:
         continue
 else:
     # Fallback to error-tolerant mode
-    results = list(sanitize_stream(data, encoding_errors='replace'))
+    results = list(sanitize_stream(data, encoding_errors="replace"))
 ```
 
 ### Debug Mode
@@ -616,6 +619,7 @@ Enable detailed logging for troubleshooting:
 
 ```python
 import logging
+
 logging.basicConfig(level=logging.DEBUG)
 
 # The module will output debug information to stderr
@@ -637,6 +641,7 @@ def test_sanitize_config(data_sample, **kwargs):
         print(f"✗ Configuration failed: {e}")
         return False
 
+
 # Test your configuration
 test_data = ['data: {"test": "value"}', 'data: {"test": 123}']
 test_sanitize_config(test_data, intro_value="data:", to_json=True)
@@ -653,9 +658,10 @@ The module provides several aliases for decorator usage:
 ```python
 from llm4free.sanitize import LITSTREAM, lit_streamer
 
+
 # All equivalent
 @sanitize_stream_decorator(to_json=True)
-@lit_streamer(to_json=True)  
+@lit_streamer(to_json=True)
 @LITSTREAM.__decorator__(to_json=True)
 def my_generator():
     yield 'data: {"key": "value"}'
@@ -672,13 +678,14 @@ from llm4free.sanitize import sanitize_stream
 
 app = FastAPI()
 
+
 @app.get("/stream")
 async def stream_data():
     async def generate():
         data_source = get_async_data_source()
         async for item in sanitize_stream(data_source):
             yield f"data: {json.dumps(item)}\n\n"
-    
+
     return StreamingResponse(generate(), media_type="text/plain")
 ```
 
@@ -688,13 +695,14 @@ async def stream_data():
 import asyncio
 from llm4free.sanitize import sanitize_stream
 
+
 async def process_multiple_streams():
     streams = [get_stream_1(), get_stream_2(), get_stream_3()]
-    
+
     async def process_stream(stream):
         async for item in sanitize_stream(stream):
             await handle_item(item)
-    
+
     # Process all streams concurrently
     await asyncio.gather(*[process_stream(s) for s in streams])
 ```
@@ -705,15 +713,14 @@ async def process_multiple_streams():
 import requests
 from llm4free.sanitize import sanitize_stream
 
+
 def stream_api_data(url):
     response = requests.get(url, stream=True)
     response.raise_for_status()
-    
+
     # Process streaming response
     for item in sanitize_stream(
-        response.iter_lines(decode_unicode=True),
-        intro_value="data: ",
-        to_json=True
+        response.iter_lines(decode_unicode=True), intro_value="data: ", to_json=True
     ):
         yield item
 ```
@@ -746,13 +753,13 @@ provider or HTTP endpoint (see the `requests` example above).
 
 ```python
 # Process large log files efficiently
-with open('large_log_file.log', 'r') as f:
+with open("large_log_file.log", "r") as f:
     for item in sanitize_stream(
         f,
         intro_value="LOG:",
-        skip_regexes=[r'DEBUG.*', r'TRACE.*'],
-        extract_regexes=[r'ERROR: (.*)'],
-        to_json=False
+        skip_regexes=[r"DEBUG.*", r"TRACE.*"],
+        extract_regexes=[r"ERROR: (.*)"],
+        to_json=False,
     ):
         # Process only ERROR messages
         log_error(item)
@@ -764,29 +771,26 @@ with open('large_log_file.log', 'r') as f:
 # Create a data cleaning pipeline
 def clean_data_pipeline(raw_data):
     """Multi-stage data cleaning pipeline."""
-    
+
     # Stage 1: Basic cleaning
     cleaned = sanitize_stream(
         raw_data,
         intro_value="data:",
         skip_markers=["[INVALID]", "[CORRUPTED]"],
-        strip_chars="\t\r\n"
+        strip_chars="\t\r\n",
     )
-    
+
     # Stage 2: JSON validation and extraction
     validated = sanitize_stream(
         cleaned,
         to_json=True,
         extract_regexes=[r'"valid_data": (.*)'],
-        error_handler=custom_json_fixer
+        error_handler=custom_json_fixer,
     )
-    
+
     # Stage 3: Final formatting
-    formatted = sanitize_stream(
-        validated,
-        output_formatter=final_formatter
-    )
-    
+    formatted = sanitize_stream(validated, output_formatter=final_formatter)
+
     return formatted
 ```
 

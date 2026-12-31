@@ -56,7 +56,7 @@ print(response.choices[0].message.content)
 ### With API key
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 # Initialize with your API key
 client = Groq(api_key="your-groq-api-key")
@@ -72,7 +72,7 @@ print(response.choices[0].message.content)
 ### With streaming
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-api-key")
 
@@ -113,7 +113,7 @@ Use these verified paths (the legacy `llm4free.Provider.Openai_comp.*` and top-l
 | `Gemini` (free) | `from llm4free.llm.gemini import Gemini` |
 | `Toolbaz` (free) | `from llm4free.llm.toolbaz import Toolbaz` |
 | `ChatJimmy` (free) | `from llm4free.llm.chatjimmy import ChatJimmy` |
-| `Groq` (key) | `from llm4free.llm.Auth.groq import Groq` |
+| `Groq` (key) | `from llm4free.llm.Auth import Groq` |
 | `DeepInfra` (key) | `from llm4free.llm.Auth.deepinfra import DeepInfra` |
 | Unified client | `from llm4free.client import Client` |
 

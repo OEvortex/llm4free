@@ -1,5 +1,5 @@
 import concurrent.futures
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List
 
 
 def collect(func: Callable, args: List[Any]) -> List[Any]:

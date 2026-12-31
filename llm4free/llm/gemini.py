@@ -1,13 +1,10 @@
-from llm4free.models import model
 import json
 import random
-import re
 import time
 import uuid
-from typing import Any, Dict, Generator, List, Optional, Union, cast
+from typing import Any, Dict, Generator, List, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
-
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
@@ -29,7 +26,9 @@ BOLD = "\033[1m"
 RED = "\033[91m"
 RESET = "\033[0m"
 
-GEMINI_API = "https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate"
+GEMINI_API = (
+    "https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate"
+)
 DEFAULT_BL = "boq_assistant-bard-web-server_20240625.13_p0"
 
 # Reverse-engineered mode mapping for anonymous Gemini requests.
@@ -81,7 +80,7 @@ def _iter_wrb_payloads(value: Any) -> Generator[str, None, None]:
             continue
         first = item[0]
         if isinstance(first, str) and first.startswith("wrb.fr"):
-            payload = first[len("wrb.fr"):]
+            payload = first[len("wrb.fr") :]
             if payload.startswith(","):
                 payload = payload[1:]
             if payload:
@@ -124,6 +123,22 @@ def _extract_response_part(value: Any) -> Optional[list]:
     for response_part in reversed(response_parts):
         if _extract_response_content(response_part) is not None:
             return response_part
+    return None
+
+
+def _extract_response_part_from_text(text: str) -> Optional[list]:
+    """Return the first parseable response part from a Gemini SSE body."""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(")]}'"):
+            continue
+        try:
+            payload = json.loads(stripped)
+        except (ValueError, TypeError):
+            continue
+        part = _extract_response_part(payload)
+        if part is not None:
+            return part
     return None
 
 
@@ -186,19 +201,34 @@ class Completions(BaseCompletions):
         actual_timeout = timeout or self._client.timeout
         actual_proxies = cast(Any, proxies or getattr(self._client, "proxies", None))
 
-        response = session.post(
-            GEMINI_API,
-            params={"bl": DEFAULT_BL, "_reqid": str(self._client._reqid), "rt": "c"},
-            data=payload,
-            headers=headers,
-            timeout=actual_timeout,
-            proxies=actual_proxies,
-        )
-        response.raise_for_status()
+        # Upstream intermittently answers with a 200 error envelope (e.g. BardErrorInfo
+        # 1007 "You don't have permission") instead of a completion; retry a few times.
+        last_error: Optional[Exception] = None
+        for attempt in range(3):
+            response = session.post(
+                GEMINI_API,
+                params={"bl": DEFAULT_BL, "_reqid": str(self._client._reqid), "rt": "c"},
+                data=payload,
+                headers=headers,
+                timeout=actual_timeout,
+                proxies=actual_proxies,
+            )
+            response.raise_for_status()
+            if stream:
+                if _extract_response_part_from_text(response.text) is not None:
+                    return self._stream_response(response.text, resolved, model)
+                last_error = IOError("Gemini returned no parseable response")
+            else:
+                try:
+                    return self._parse_response(response.text, resolved, model)
+                except IOError as exc:
+                    last_error = exc
+            if attempt < 2:
+                time.sleep(1.0 * (attempt + 1))
 
-        if stream:
-            return self._stream_response(response.text, resolved, model)
-        return self._parse_response(response.text, resolved, model)
+        if last_error is not None:
+            raise last_error
+        raise IOError("Gemini returned no parseable response")
 
     def _stream_response(
         self,
@@ -225,7 +255,7 @@ class Completions(BaseCompletions):
             content = _extract_response_content(response_part) or ""
             if not content:
                 continue
-            delta_text = content[len(full_text):]
+            delta_text = content[len(full_text) :]
             if delta_text:
                 full_text = content
                 delta = ChoiceDelta(content=delta_text)
@@ -316,7 +346,9 @@ class Gemini(OpenAICompatibleProvider):
         try:
             return _resolve_model(model)
         except ValueError:
-            print(f"{BOLD}Warning: Model '{model}' not found, using default 'gemini-3.6-flash'{RESET}")
+            print(
+                f"{BOLD}Warning: Model '{model}' not found, using default 'gemini-3.6-flash'{RESET}"
+            )
             return "gemini-3.6-flash"
 
     def _build_request(self, prompt: str, resolved_model: str) -> dict:
@@ -350,23 +382,6 @@ class Gemini(OpenAICompatibleProvider):
 
 
 if __name__ == "__main__":
-    # print("-" * 80)
-    # print(f"{'Model':<50} {'Status':<10} {'Response'}")
-    # print("-" * 80)
-
-    # for model in Gemini.AVAILABLE_MODELS:
-    #     try:
-    #         client = Gemini(timeout=300)
-    #         response = client.chat.completions.create(
-    #             model=model,
-    #             messages=[{"role": "user", "content": "Say 'Hello' in one word"}],
-    #             stream=False,
-    #         )
-    #         content = response.choices[0].message.content or ""
-    #         print(f"{model:<50} {'OK':<10} {content[:30]}")
-    #     except Exception as e:
-    #         print(f"{model:<50} {'FAIL':<10} {type(e).__name__}: {e}")
-
     client = Gemini(timeout=300)
     response = client.chat.completions.create(
         model="gemini-3.6-flash",

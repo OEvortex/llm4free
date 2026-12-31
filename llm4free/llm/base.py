@@ -10,22 +10,35 @@ from typing import (
     Callable,
     Dict,
     Generator,
+    Iterable,
     List,
     Literal,
+    NoReturn,
     Optional,
+    Sequence,
     TypedDict,
     Union,
     cast,
     overload,
 )
 
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
-from llm4free.AIbase import ModelList, SimpleModelList
+from llm4free.AIbase import ModelList, SimpleModelList  # noqa: F401 (re-exported to providers)
+from llm4free.browser_requests._http import compat as requests
 
 # Import the utils for response structures
-from llm4free.llm.utils import ChatCompletion, ChatCompletionChunk
+from llm4free.browser_requests._http.exceptions import CurlError
+from llm4free.llm.utils import (
+    ChatCompletion,
+    ChatCompletionChunk,
+    ChatCompletionMessage,
+    Choice,
+    ChoiceDelta,
+    CompletionUsage,
+    ToolCall,
+    count_tokens,
+)
 from llm4free.model_fetcher import BackgroundModelFetcher
 
 DEFAULT_TIMEOUT = (10.0, 30.0)  # (connect, read) in seconds
@@ -58,6 +71,7 @@ class FunctionDefinition(TypedDict):
 @dataclass
 class Tool:
     """Tool class that can be passed to the provider"""
+
     name: str
     description: str
     parameters: Dict[str, Dict[str, Any]]
@@ -418,15 +432,10 @@ class BaseCompletions(ABC):
             function = getattr(call, "function", None)
             name = getattr(function, "name", "unknown")
             arguments = getattr(function, "arguments", "{}")
-        return (
-            f"<invoke><tool_name>{name}</tool_name>"
-            f"<parameters>{arguments}</parameters></invoke>"
-        )
+        return f"<invoke><tool_name>{name}</tool_name><parameters>{arguments}</parameters></invoke>"
 
     @classmethod
-    def _normalize_messages_for_prompt(
-        cls, messages: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
+    def _normalize_messages_for_prompt(cls, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Convert OpenAI tool messages into plain text for non-native providers.
 
         Providers on the XML tool loop often ignore ``role: "tool"`` messages
@@ -451,9 +460,7 @@ class BaseCompletions(ABC):
 
             tool_calls = message.get("tool_calls")
             if role == "assistant" and tool_calls:
-                call_text = "\n".join(
-                    cls._format_tool_call_for_prompt(call) for call in tool_calls
-                )
+                call_text = "\n".join(cls._format_tool_call_for_prompt(call) for call in tool_calls)
                 content = message.get("content") or ""
                 normalized_message = {
                     key: value for key, value in message.items() if key != "tool_calls"
@@ -572,7 +579,6 @@ class BaseCompletions(ABC):
             )
 
         # Return a new ChatCompletion with native tool_calls format
-        import copy
 
         from llm4free.llm.utils import ChatCompletion, ChatCompletionMessage, Choice
 
@@ -595,6 +601,403 @@ class BaseCompletions(ABC):
             model=getattr(response, "model", model),
             usage=getattr(response, "usage", None),
             system_fingerprint=getattr(response, "system_fingerprint", None),
+        )
+
+
+class OpenAICompatCompletions(BaseCompletions):
+    """OpenAI-compatible ``/chat/completions`` plumbing shared by providers.
+
+    JSON providers differ only in transport details and small response-mapping
+    quirks, so those are expressed as class attributes instead of copied
+    implementations:
+
+    Attributes:
+        default_max_tokens: Fallback ``max_tokens`` for :meth:`create`.
+        default_top_p: Fallback ``top_p`` for :meth:`create`.
+        error_label: Provider name used in raised ``IOError`` messages.
+        post_impersonate: curl_cffi profile for the POST call (``None`` to omit).
+        stream_via_module: Stream through the module-level compat client rather
+            than ``client.session``.
+        proxies_on_session: Push ``proxies`` into ``client.session.proxies``
+            instead of passing them per request.
+        count_prompt_tokens: Count prompt tokens locally before parsing.
+        count_delta_tokens: Count tokens per streamed delta (else one per chunk).
+        delta_content_keys: Keys checked, in order, for streamed text.
+        non_stream_delta_fallback: Accept ``delta`` payloads in non-stream mode.
+        non_stream_tool_calls: Propagate ``tool_calls`` in non-stream responses.
+        non_stream_echo_ids: Reuse request id/created time over payload ids.
+        non_stream_print_errors: Print errors before raising.
+        catch_curl_errors: Report ``CurlError`` separately.
+        format_tools_payload: Normalize ``tools`` with :meth:`format_tool_calls`.
+    """
+
+    default_max_tokens: Optional[int] = 2048
+    default_top_p: Optional[float] = 0.9
+    error_label: str = "provider"
+    stream_error_suffix: str = "stream request"
+    non_stream_error_suffix: str = "non-stream request"
+    post_impersonate: Optional[str] = "chrome120"
+    stream_via_module: bool = False
+    proxies_on_session: bool = False
+    count_prompt_tokens: bool = True
+    count_delta_tokens: bool = True
+    delta_content_keys: Sequence[str] = ("content",)
+    non_stream_delta_fallback: bool = False
+    non_stream_tool_calls: bool = False
+    non_stream_echo_ids: bool = False
+    non_stream_print_errors: bool = False
+    catch_curl_errors: bool = False
+    format_tools_payload: bool = False
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    def create(
+        self,
+        *,
+        model: str,
+        messages: List[Dict[str, str]],
+        max_tokens: Optional[int] = None,
+        stream: bool = False,
+        temperature: Optional[float] = 0.7,
+        top_p: Optional[float] = None,
+        timeout: Optional[int] = None,
+        proxies: Optional[Dict[str, str]] = None,
+        tools: Optional[List[Any]] = None,
+        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> Any:
+        """Create a chat completion, streaming or not."""
+        payload: Dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "max_tokens": self.default_max_tokens if max_tokens is None else max_tokens,
+            "stream": stream,
+        }
+        top_p = self.default_top_p if top_p is None else top_p
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if top_p is not None:
+            payload["top_p"] = top_p
+        if tools:
+            payload["tools"] = self.format_tool_calls(tools) if self.format_tools_payload else tools
+        if tool_choice:
+            payload["tool_choice"] = tool_choice
+        payload.update(kwargs)
+
+        request_id = f"chatcmpl-{uuid.uuid4()}"
+        created_time = int(time.time())
+
+        if stream:
+            return self._create_stream(request_id, created_time, model, payload, timeout, proxies)
+        return self._create_non_stream(request_id, created_time, model, payload, timeout, proxies)
+
+    def _post(
+        self,
+        payload: Dict[str, Any],
+        *,
+        stream: bool,
+        timeout: Optional[int],
+        proxies: Optional[Dict[str, str]],
+    ) -> Any:
+        """POST the payload through the configured transport."""
+        if self.proxies_on_session and proxies is not None:
+            self._client.session.proxies.update(cast(Any, proxies))
+        call_proxies = None if self.proxies_on_session else proxies
+        timeout = timeout or self._client.timeout
+
+        if stream and self.stream_via_module:
+            return requests.post(
+                self._client.base_url,
+                headers=self._client.headers,
+                json=payload,
+                stream=True,
+                timeout=timeout,
+                proxies=call_proxies,
+            )
+
+        post_kwargs: Dict[str, Any] = {
+            "headers": self._client.headers,
+            "json": payload,
+            "stream": stream,
+            "timeout": timeout,
+            "proxies": call_proxies,
+        }
+        if self.post_impersonate:
+            post_kwargs["impersonate"] = self.post_impersonate
+        return self._client.session.post(self._client.base_url, **post_kwargs)
+
+    def _delta_text(self, delta_data: Dict[str, Any]) -> Any:
+        """Extract streamed text from a delta, honouring provider-specific keys."""
+        for key in self.delta_content_keys:
+            value = delta_data.get(key)
+            if value:
+                return value
+        return delta_data.get(self.delta_content_keys[0])
+
+    def _raise_io_error(self, suffix: str, error: Exception) -> NoReturn:
+        if self.non_stream_print_errors:
+            print(f"Error during {self.error_label} {suffix}: {error}")
+        if self.catch_curl_errors and isinstance(error, CurlError):
+            raise IOError(f"{self.error_label} {suffix} failed (CurlError): {error}") from error
+        raise IOError(f"{self.error_label} {suffix} failed: {error}") from error
+
+    def _create_stream(
+        self,
+        request_id: str,
+        created_time: int,
+        model: str,
+        payload: Dict[str, Any],
+        timeout: Optional[int] = None,
+        proxies: Optional[Dict[str, str]] = None,
+    ) -> Generator[ChatCompletionChunk, None, None]:
+        try:
+            response = self._post(payload, stream=True, timeout=timeout, proxies=proxies)
+            response.raise_for_status()
+
+            prompt_tokens = (
+                count_tokens([msg.get("content", "") for msg in payload.get("messages", [])])
+                if self.count_prompt_tokens
+                else 0
+            )
+            completion_tokens = 0
+            total_tokens = 0
+
+            for line in response.iter_lines(decode_unicode=True):
+                if not line:
+                    continue
+                if not line.startswith("data: "):
+                    continue
+                json_str = line[6:]
+                if json_str == "[DONE]":
+                    break
+                try:
+                    data = json.loads(json_str)
+                    choices = data.get("choices")
+                    if not choices and choices is not None:
+                        continue
+                    choice_data = choices[0] if choices else {}
+                    delta_data = choice_data.get("delta", {})
+                    finish_reason = choice_data.get("finish_reason")
+
+                    usage_data = data.get("usage", {})
+                    if usage_data:
+                        prompt_tokens = usage_data.get("prompt_tokens", prompt_tokens)
+                        completion_tokens = usage_data.get("completion_tokens", completion_tokens)
+                        total_tokens = usage_data.get("total_tokens", total_tokens)
+
+                    content = self._delta_text(delta_data)
+                    if content:
+                        completion_tokens += count_tokens(content) if self.count_delta_tokens else 1
+                        total_tokens = prompt_tokens + completion_tokens
+
+                    delta = ChoiceDelta(
+                        content=content,
+                        role=delta_data.get("role"),
+                        tool_calls=delta_data.get("tool_calls"),
+                    )
+                    choice = Choice(
+                        index=choice_data.get("index", 0),
+                        delta=delta,
+                        finish_reason=finish_reason,
+                        logprobs=choice_data.get("logprobs"),
+                    )
+                    chunk = ChatCompletionChunk(
+                        id=request_id,
+                        choices=[choice],
+                        created=created_time,
+                        model=model,
+                        system_fingerprint=data.get("system_fingerprint"),
+                    )
+                    chunk.usage = {
+                        "prompt_tokens": prompt_tokens,
+                        "completion_tokens": completion_tokens,
+                        "total_tokens": total_tokens,
+                        "estimated_cost": None,
+                    }
+                    yield chunk
+                except json.JSONDecodeError:
+                    continue
+
+            delta = ChoiceDelta(content=None, role=None, tool_calls=None)
+            choice = Choice(index=0, delta=delta, finish_reason="stop", logprobs=None)
+            chunk = ChatCompletionChunk(
+                id=request_id,
+                choices=[choice],
+                created=created_time,
+                model=model,
+                system_fingerprint=None,
+            )
+            chunk.usage = {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": total_tokens,
+                "estimated_cost": None,
+            }
+            yield chunk
+
+        except Exception as e:  # noqa: BLE001 - re-raised as a provider IOError
+            self._raise_io_error(self.stream_error_suffix, e)
+
+    def _message_from_choice(self, choice_d: Dict[str, Any]) -> ChatCompletionMessage:
+        """Map one provider choice payload onto a ChatCompletionMessage."""
+        message_d = choice_d.get("message")
+        if not message_d and self.non_stream_delta_fallback and "delta" in choice_d:
+            delta = choice_d["delta"]
+            message_d = {
+                "role": delta.get("role", "assistant"),
+                "content": delta.get("content", ""),
+            }
+        if not message_d:
+            message_d = {"role": "assistant", "content": ""}
+
+        tool_calls = None
+        if self.non_stream_tool_calls:
+            raw_tool_calls = message_d.get("tool_calls")
+            tool_calls = (
+                [ToolCall.model_validate(call) for call in raw_tool_calls]
+                if raw_tool_calls
+                else None
+            )
+        return ChatCompletionMessage(
+            role=message_d.get("role", "assistant"),
+            content=message_d.get("content", ""),
+            tool_calls=tool_calls,
+        )
+
+    def _create_non_stream(
+        self,
+        request_id: str,
+        created_time: int,
+        model: str,
+        payload: Dict[str, Any],
+        timeout: Optional[int] = None,
+        proxies: Optional[Dict[str, str]] = None,
+    ) -> ChatCompletion:
+        try:
+            response = self._post(payload, stream=False, timeout=timeout, proxies=proxies)
+            response.raise_for_status()
+            data = response.json()
+
+            choices_data = data.get("choices", [])
+            usage_data = data.get("usage", {})
+
+            choices = []
+            for choice_d in choices_data:
+                choices.append(
+                    Choice(
+                        index=choice_d.get("index", 0),
+                        message=self._message_from_choice(choice_d),
+                        finish_reason=choice_d.get("finish_reason", "stop"),
+                    )
+                )
+
+            usage = CompletionUsage(
+                prompt_tokens=usage_data.get("prompt_tokens", 0),
+                completion_tokens=usage_data.get("completion_tokens", 0),
+                total_tokens=usage_data.get("total_tokens", 0),
+            )
+
+            return ChatCompletion(
+                id=request_id if self.non_stream_echo_ids else data.get("id", request_id),
+                choices=choices,
+                created=created_time
+                if self.non_stream_echo_ids
+                else data.get("created", created_time),
+                model=data.get("model", model),
+                usage=usage,
+            )
+        except Exception as e:  # noqa: BLE001 - re-raised as a provider IOError
+            self._raise_io_error(self.non_stream_error_suffix, e)
+
+
+class BrowserStreamCompletions(BaseCompletions):
+    """Completions for providers that stream plain text out of a browser session.
+
+    Subclasses implement :meth:`_stream_conversation`, yielding text deltas for
+    the given messages; the OpenAI-shaped objects are built here.
+    """
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    def _stream_conversation(self, messages: List[Dict[str, Any]], timeout: int) -> Iterable[str]:
+        raise NotImplementedError
+
+    def create(
+        self,
+        *,
+        model: str,
+        messages: List[Dict[str, str]],
+        max_tokens: Optional[int] = None,
+        stream: bool = False,
+        temperature: Optional[float] = None,
+        top_p: Optional[float] = None,
+        timeout: Optional[int] = None,
+        proxies: Optional[dict] = None,
+        tools: Optional[List[Any]] = None,
+        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> Any:
+        """Create a chat completion from a browser-driven conversation."""
+        del max_tokens, temperature, top_p, proxies, tools, tool_choice, kwargs
+        request_id = f"chatcmpl-{uuid.uuid4()}"
+        created_time = int(time.time())
+        actual_timeout = timeout or self._client.timeout
+
+        if stream:
+            return self._create_stream(request_id, created_time, model, messages, actual_timeout)
+        return self._create_non_stream(request_id, created_time, model, messages, actual_timeout)
+
+    def _create_stream(
+        self,
+        request_id: str,
+        created_time: int,
+        model: str,
+        messages: List[Dict[str, Any]],
+        timeout: int,
+    ) -> Generator[ChatCompletionChunk, None, None]:
+        for delta_text in self._stream_conversation(messages, timeout):
+            yield ChatCompletionChunk(
+                id=request_id,
+                choices=[
+                    Choice(
+                        index=0,
+                        delta=ChoiceDelta(content=delta_text, role="assistant"),
+                        finish_reason=None,
+                    )
+                ],
+                created=created_time,
+                model=model,
+            )
+        yield ChatCompletionChunk(
+            id=request_id,
+            choices=[Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")],
+            created=created_time,
+            model=model,
+        )
+
+    def _create_non_stream(
+        self,
+        request_id: str,
+        created_time: int,
+        model: str,
+        messages: List[Dict[str, Any]],
+        timeout: int,
+    ) -> ChatCompletion:
+        content = "".join(self._stream_conversation(messages, timeout))
+        return ChatCompletion(
+            id=request_id,
+            choices=[
+                Choice(
+                    index=0,
+                    message=ChatCompletionMessage(role="assistant", content=content),
+                    finish_reason="stop",
+                )
+            ],
+            created=created_time,
+            model=model,
+            usage=CompletionUsage(prompt_tokens=0, completion_tokens=0, total_tokens=0),
         )
 
 

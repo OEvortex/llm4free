@@ -2,12 +2,11 @@ import json
 import time
 import uuid
 from datetime import datetime
-from typing import Any, Dict, Generator, List, Optional, Union, cast
-
-from llm4free.browser_requests._http.exceptions import CurlError
+from typing import Any, Dict, Generator, List, Optional, Union
 
 # Import curl_cffi for improved request handling
 from llm4free.browser_requests._http.compat import Session
+from llm4free.browser_requests._http.exceptions import CurlError
 
 # Attempt to import LitAgent, fallback if not available
 from llm4free.litagent import LitAgent

@@ -26,7 +26,7 @@ Owners of any included sites or services may contact the maintainers to improve 
 
 ## License
 
-This repository is licensed under the Apache License, Version 2.0 with additional terms specific to LLM4Free's API usage and third-party services.
+This repository is licensed under the **LLM4Free License**: the Apache License, Version 2.0 with additional terms specific to LLM4Free's attribution, API usage and third-party services. It is not plain Apache-2.0.
 
 > 📄 The full text of this license is available in the [LICENSE.md](./LICENSE.md) file.
 

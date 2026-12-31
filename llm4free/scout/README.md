@@ -40,11 +40,11 @@ html = """
 scout = Scout(html)
 
 title = scout.find("h1")
-print(title.get_text())          # Hello, Scout!
+print(title.get_text())  # Hello, Scout!
 
 links = scout.find_all("a")
-print(links.attrs("href"))       # ['https://example.com']
-print(links.texts())             # ['Link']
+print(links.attrs("href"))  # ['https://example.com']
+print(links.texts())  # ['Link']
 ```
 
 `find()` returns a single `Tag` (or `None`). `find_all()` returns a
@@ -85,7 +85,9 @@ you add them explicitly. Concurrency is capped at 10 worker threads.
 ```python
 from llm4free.scout import Scout
 
-scout = Scout("<div><h1>Climate Change</h1><p>Email info@example.com or call 555-123-4567.</p></div>")
+scout = Scout(
+    "<div><h1>Climate Change</h1><p>Email info@example.com or call 555-123-4567.</p></div>"
+)
 
 analysis = scout.analyze_text()
 print(analysis["word_count"])
@@ -258,7 +260,7 @@ Python 3.10+.
 
 ## 📄 License
 
-Apache License 2.0 — see the repository `LICENSE` file.
+LLM4Free License (Apache-2.0 with additional attribution and API-usage terms) — see the repository `LICENSE.md` file.
 
 ---
 

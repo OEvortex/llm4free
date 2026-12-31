@@ -9,7 +9,7 @@ from __future__ import annotations
 import mimetypes
 import os
 import uuid
-from typing import Any, IO
+from typing import IO, Any
 
 # A "file" value may be: bytes, str, an open file object, or a tuple of
 # (filename, data), (filename, data, content_type), or (name, filename, data, ct)
@@ -45,7 +45,6 @@ def _read_part_data(data: Any) -> tuple[bytes, str | None, str | None]:
 
     if isinstance(payload, str):
         body = payload.encode("utf-8")
-        filename = filename or os.path.basename(payload) if False else filename
     elif isinstance(payload, (bytes, bytearray)):
         body = bytes(payload)
     elif hasattr(payload, "read"):
@@ -74,7 +73,9 @@ def encode_multipart(
     boundary = uuid.uuid4().hex
     parts: list[bytes] = []
 
-    def add_field(name: str, value: Any, *, filename: str | None = None, ct: str | None = None) -> None:
+    def add_field(
+        name: str, value: Any, *, filename: str | None = None, ct: str | None = None
+    ) -> None:
         disp = f'Content-Disposition: form-data; name="{name}"'
         if filename is not None:
             disp += f'; filename="{filename}"'

@@ -11,7 +11,7 @@ import json
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, BinaryIO, Dict, Generator, List, Optional, Union, cast
+from typing import Any, BinaryIO, Dict, Generator, List, Optional, Union
 
 # Import OpenAI response types from the main llm module
 try:
@@ -192,7 +192,6 @@ class BaseSTTTranscriptions(ABC):
     def __init__(self, client):
         self._client = client
 
-    @abstractmethod
     def create(
         self,
         *,
@@ -227,7 +226,41 @@ class BaseSTTTranscriptions(ABC):
         Returns:
             TranscriptionResponse or generator of SSE strings if streaming
         """
-        raise NotImplementedError
+        if isinstance(file, (str, Path)):
+            audio_file = open(str(file), "rb")
+            close_file = True
+        else:
+            audio_file = file
+            close_file = False
+        try:
+            if stream:
+                return self._create_stream(
+                    audio_file=audio_file,
+                    model=model,
+                    language=language,
+                    prompt=prompt,
+                    response_format=response_format,
+                    temperature=temperature,
+                    timestamp_granularities=timestamp_granularities,
+                    timeout=timeout,
+                    proxies=proxies,
+                    **kwargs,
+                )
+            return self._create_non_stream(
+                audio_file=audio_file,
+                model=model,
+                language=language,
+                prompt=prompt,
+                response_format=response_format,
+                temperature=temperature,
+                timestamp_granularities=timestamp_granularities,
+                timeout=timeout,
+                proxies=proxies,
+                **kwargs,
+            )
+        finally:
+            if close_file:
+                audio_file.close()
 
 
 class BaseSTTAudio(ABC):

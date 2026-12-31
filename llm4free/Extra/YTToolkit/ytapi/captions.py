@@ -4,9 +4,9 @@ This module wraps the YTTranscriber for a simplified interface.
 """
 
 import re
-from llm4free import LitAgent
 from typing import Any, Dict, List, Optional
 
+from llm4free import LitAgent
 from llm4free.browser_requests._http.compat import Session
 
 # Use the existing robust YTTranscriber
@@ -57,9 +57,7 @@ class Captions:
 
         try:
             session = Session()
-            session.headers.update(
-                {"User-Agent": LitAgent().random()}
-            )
+            session.headers.update({"User-Agent": LitAgent().random()})
 
             fetcher = TranscriptListFetcher(session)
             transcript_list = fetcher.fetch(video_id)

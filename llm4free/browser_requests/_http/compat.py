@@ -34,7 +34,6 @@ from .exceptions import (
     TooManyRedirects,
 )
 from .models import Cookies, Headers, Response
-from .transport.base import ProxyInfo
 
 
 def _first_proxy(proxies: Any, proxy: Any) -> str | None:
@@ -129,8 +128,8 @@ class Session:
         resp = client.request(method, url, **kwargs)
         # persist cookies acquired during the request back onto the session
         try:
-            if hasattr(self.cookies, 'update'):
-                self.cookies.update(getattr(resp.cookies, 'to_dict', lambda: {})())
+            if hasattr(self.cookies, "update"):
+                self.cookies.update(getattr(resp.cookies, "to_dict", lambda: {})())
         except Exception:
             pass
         return resp

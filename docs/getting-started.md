@@ -198,7 +198,9 @@ Text-to-image providers include `PollinationsAI`, `TogetherImage`, `StableHordeA
 from llm4free.TTI import PollinationsAI
 
 gen = PollinationsAI()
-response = gen.images.create(model="flux", prompt="A serene mountain landscape at sunset", response_format="url")
+response = gen.images.create(
+    model="flux", prompt="A serene mountain landscape at sunset", response_format="url"
+)
 print(response.data[0].url)
 ```
 
@@ -223,7 +225,7 @@ Authenticate by passing `api_key` to the provider class. Note that the unified
 `drop_auth_providers=False` to include them.
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-groq-key")
 response = client.chat.completions.create(
@@ -287,7 +289,7 @@ Or pick a specific provider directly (see [provider-development.md](provider-dev
 Increase the timeout and add small delays between calls:
 
 ```python
-from llm4free.llm.Auth.groq import Groq
+from llm4free.llm.Auth import Groq
 
 client = Groq(api_key="your-key", timeout=60)
 try:

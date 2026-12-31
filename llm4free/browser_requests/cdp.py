@@ -26,7 +26,6 @@ across concurrent sessions to keep RAM flat.
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import asyncio
 import threading
@@ -36,7 +35,6 @@ from typing import Any, Dict, List, Optional
 from .backends import create_backend, resolve_engine
 from .backends.agentbrowser import (
     AgentBrowserBackend,
-    _encode_js,
     encode_js,  # noqa: F401 - public alias
     find_agent_browser,
     stealth_plugin_env,
@@ -53,7 +51,6 @@ from .browserproc import (
 )
 from .native_cdp import CDPClient, CDPError
 from .stealth import CHROME_UA_FORMAT, STEALTH_INIT_JS, masked_chrome_user_agent
-
 
 
 class CDPSession:
@@ -99,7 +96,9 @@ class CDPSession:
             port=port,
         )
         self.session_id: str = f"llm4free-{uuid.uuid4().hex[:12]}"
-        plumbed_port = self.port if (self.engine != "agent-browser" or launch_stealth_chrome) else None
+        plumbed_port = (
+            self.port if (self.engine != "agent-browser" or launch_stealth_chrome) else None
+        )
         self._backend = create_backend(
             self.engine,
             session_id=self.session_id,
@@ -302,8 +301,9 @@ class SyncCDPSession:
     def install_console_capture(self) -> None:
         self._run(self._async.install_console_capture())
 
-    def poll_console(self, marker: str, timeout: float = 30.0,
-                     interval: float = 0.5) -> Optional[str]:
+    def poll_console(
+        self, marker: str, timeout: float = 30.0, interval: float = 0.5
+    ) -> Optional[str]:
         return self._run(self._async.poll_console(marker, timeout, interval))
 
     def close(self) -> None:
@@ -319,6 +319,62 @@ class SyncCDPSession:
                 self._thread.join(timeout=10)
 
 
+def harvest_cookies(
+    url: str,
+    *,
+    domains: Optional[List[str]] = None,
+    headless: bool = False,
+    timeout: float = 60.0,
+    wait: float = 5.0,
+    engine: Optional[str] = None,
+) -> Dict[str, str]:
+    """Open ``url`` in a stealth browser and return its cookies.
+
+    Replaces the old ``agent-browser`` CLI subprocess harvester: the browser
+    is driven over :class:`SyncCDPSession`, then polled until cookies appear
+    (Cloudflare/JS challenges need a moment to set ``cf_clearance``).
+
+    Args:
+        url: Page to visit before reading the cookie jar.
+        domains: Only return cookies whose domain contains one of these.
+        headless: Run the browser headless (headed is needed to solve an
+            interactive challenge).
+        timeout: Max seconds to wait for cookies to show up.
+        wait: Initial settle time after navigation.
+        engine: Optional backend override (``chrome``/``agent-browser``/
+            ``best-driver``/``lightpanda``). Defaults to the stealth route.
+
+    Returns:
+        ``{cookie_name: value}``, newest values winning on name clashes.
+    """
+    import time as _time
+
+    session = SyncCDPSession(
+        headless=headless,
+        launch_stealth_chrome=engine is None,
+        engine=engine,
+    )
+    try:
+        session.start()
+        session.navigate(url)
+        if wait > 0:
+            _time.sleep(wait)
+
+        deadline = _time.time() + max(0.0, timeout - wait)
+        cookies: List[dict] = []
+        while True:
+            cookies = session.get_cookies_list([url])
+            if cookies or _time.time() >= deadline:
+                break
+            _time.sleep(2.0)
+    finally:
+        session.close()
+
+    if domains:
+        cookies = [c for c in cookies if any(d in (c.get("domain") or "") for d in domains)]
+    return {c["name"]: c["value"] for c in cookies if c.get("name")}
+
+
 __all__ = [
     "CDPSession",
     "SyncCDPSession",
@@ -332,6 +388,7 @@ __all__ = [
     "launch_lightpanda",
     "find_chrome_binary",
     "find_lightpanda_path",
+    "harvest_cookies",
     "cdp_alive",
     "free_port",
     "ensure_running",
@@ -342,10 +399,3 @@ __all__ = [
 
 # Kept so tests that patch ``cdp_module.subprocess.run`` keep working.
 import subprocess  # noqa: E402,F401  (test patching surface)
-
-
-# Ensure get_cookies is available as a method (alias) if missing in some contexts
-if not hasattr(SyncCDPSession, 'get_cookies'):
-    SyncCDPSession.get_cookies = SyncCDPSession.get_cookies if hasattr(SyncCDPSession, 'get_cookies') else lambda self: self._run(self._async.get_cookies())
-if not hasattr(CDPSession, 'get_cookies'):
-    CDPSession.get_cookies = lambda self: __import__('asyncio').get_event_loop().run_until_complete(self._async.get_cookies()) if False else None

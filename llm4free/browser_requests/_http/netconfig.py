@@ -27,8 +27,8 @@ def _get_env(name: str) -> str | None:
 
 def no_proxy_match(host: str, no_proxy: str | None = None) -> bool:
     """Return True when ``host`` is excluded from proxying by ``NO_PROXY``."""
-    entries = no_proxy if no_proxy is not None else (
-        _get_env("NO_PROXY") or _get_env("no_proxy") or ""
+    entries = (
+        no_proxy if no_proxy is not None else (_get_env("NO_PROXY") or _get_env("no_proxy") or "")
     )
     host = (host or "").lower().rstrip(".")
     for raw in entries.split(","):

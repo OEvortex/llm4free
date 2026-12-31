@@ -152,21 +152,6 @@ class MailTM(TempMailProvider):
         except Exception:
             return []
 
-    def check_new_messages(self) -> List[Dict]:
-        """Check for new messages and return only the new ones"""
-        messages = self.get_messages()
-        if not messages:
-            return []
-
-        if len(messages) > self.messages_count:
-            new_msg_count = len(messages) - self.messages_count
-            new_messages = messages[:new_msg_count]
-            self.messages_count = len(messages)
-            return new_messages
-
-        self.messages_count = len(messages)
-        return []
-
     def delete_account(self) -> bool:
         """Delete the current temporary email account"""
         if not self.header or not self.account_id:

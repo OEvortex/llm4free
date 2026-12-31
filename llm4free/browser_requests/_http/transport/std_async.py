@@ -16,7 +16,15 @@ import asyncio
 import functools
 from typing import Any
 
-from .base import AsyncTransport, CertType, ProxyInfo, RequestSpec, SyncTransport, Timeout, VerifyType
+from .base import (
+    AsyncTransport,
+    CertType,
+    ProxyInfo,
+    RequestSpec,
+    SyncTransport,
+    Timeout,
+    VerifyType,
+)
 
 
 class AsyncTransportFromSync(AsyncTransport):

@@ -1,10 +1,9 @@
 """Brave text search."""
 
 from __future__ import annotations
-from llm4free import LitAgent
 
 from time import sleep
-from typing import List, Optional
+from typing import List
 
 from llm4free.scout import Scout
 
@@ -23,7 +22,6 @@ class BraveTextSearch(BraveBase):
 
         Uses server-rendered HTML and parses result containers with CSS selectors.
         """
-        from typing import cast
 
         keywords = args[0] if args else kwargs.get("keywords")
         if not keywords:

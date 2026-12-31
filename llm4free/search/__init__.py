@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Set, Tuple, Type, cast
+from typing import Dict, Set, Type, cast
 
 from .base import BaseSearch, BaseSearchEngine
 from .bing_main import BingSearch

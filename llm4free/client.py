@@ -1,4 +1,3 @@
-from litprinter import ic
 """
 LLM4Free Unified Client Interface
 
@@ -32,11 +31,12 @@ from typing import (
     overload,
 )
 
+from litprinter import ic
+
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
     OpenAICompatibleProvider,
-    Tool,
     ToolList,
 )
 from llm4free.llm.utils import (
@@ -47,7 +47,6 @@ from llm4free.search.client import Search
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.utils import ImageResponse
 from llm4free.TTS.base import BaseTTSProvider
-
 
 
 def load_openai_providers() -> Tuple[Dict[str, Type[OpenAICompatibleProvider]], Set[str]]:

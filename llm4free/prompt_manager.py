@@ -10,9 +10,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Optional, Union
 
-from llm4free.browser_requests._http.compat import Session
 from rich.console import Console
 from rich.table import Table
+
+from llm4free.browser_requests._http.compat import Session
 
 console = Console()
 
@@ -49,8 +50,6 @@ class AwesomePrompts:
         self._last_update: Optional[datetime] = None
         self._cache_lock = threading.RLock()
         self._file_lock = threading.Lock()
-        self._max_workers = max_workers
-
         self._max_workers = max_workers
         self.timeout = timeout
         try:

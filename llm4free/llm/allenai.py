@@ -37,10 +37,12 @@ from llm4free.llm.utils import (
     CompletionUsage,
     count_tokens,
     format_prompt,
+    wait_for_page,
 )
 
 CHAT_URL = "https://playground.allenai.org"
-API_ENDPOINT = "https://prod-api.playground.apps.allenai.org/v5/threads/chat"
+API_BASE = "https://prod-api.playground.apps.allenai.org"
+API_ENDPOINT = f"{API_BASE}/v5/threads/chat"
 RECAPTCHA_SITEKEY = "6Lf7tM0sAAAAANuUHdCL9nZ82_WuBX-z9yf0E_ij"
 CAPTCHA_ACTION = "prompt_submission"
 
@@ -74,37 +76,35 @@ MODELS: Dict[str, str] = {
 AVAILABLE_MODELS = list(MODELS.keys())
 
 
-async def wait_for_page(session: CDPSession, js_condition: str, timeout: float = 30.0) -> bool:
-    """Wait for a page-side condition using a single evaluate_js call.
-
-    The browser waits (requestAnimationFrame loop), not the client — no
-    ``asyncio.sleep()`` on the Python side. Returns True when the condition
-    becomes true, False on timeout.
-    """
-    deadline_ms = int(timeout * 1000)
-    js = (
-        "(() => {"
-        "return new Promise(resolve => {"
-        "const start = Date.now();"
-        "const check = () => {"
-        "try { if (" + js_condition + ") resolve(true); } catch {}"
-        "if (Date.now() - start > " + str(deadline_ms) + ") resolve(false);"
-        "else requestAnimationFrame(check);"
-        "};"
-        "check();"
-        "});"
-        "})()"
-    )
-    try:
-        return await session.evaluate_js(js)
-    except Exception:
-        return False
-
-
 _BUILD_SCRIPT_TEMPLATE = """\
 (async () => {
   window.__ai = {out: [], done: false, err: null, status: null, cur: 0};
   try {
+    // Anonymous chatting requires a server-side consent record tied to the
+    // anonymous user id; without it the chat endpoint answers
+    // 403 {"type":"terms_not_accepted"}. Accepting the on-page dialog only
+    // sets local state, so register the consents through the user API.
+    try {
+      const who = await fetch(API_BASE_JS + '/v5/user/whoami', {
+        headers: { 'X-Anonymous-User-ID': ANON_ID_JS }
+      });
+      let accepted = false;
+      if (who.ok) {
+        const info = await who.json();
+        accepted = !!info.hasAcceptedTermsAndConditions && !!info.hasAcceptedDataCollection;
+      }
+      if (!accepted) {
+        const now = new Date().toISOString();
+        await fetch(API_BASE_JS + '/v5/user/', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', 'X-Anonymous-User-ID': ANON_ID_JS },
+          body: JSON.stringify({ termsAcceptedDate: now, dataCollectionAcceptedDate: now })
+        });
+      }
+    } catch (consentError) {
+      window.__ai.consentError = String(consentError);
+    }
+
     let token = '';
     if (typeof grecaptcha === 'undefined' || !grecaptcha.enterprise) {
       window.__ai.err = 'grecaptcha.enterprise not loaded';
@@ -205,8 +205,7 @@ def _build_script(
     anonymous_user_id: str,
 ) -> str:
     return (
-        _BUILD_SCRIPT_TEMPLATE
-        .replace("SITEKEY_JS", json.dumps(RECAPTCHA_SITEKEY))
+        _BUILD_SCRIPT_TEMPLATE.replace("SITEKEY_JS", json.dumps(RECAPTCHA_SITEKEY))
         .replace("ACTION_JS", json.dumps(CAPTCHA_ACTION))
         .replace("CONTENT_JS", json.dumps(content))
         .replace("MODEL_ID_JS", json.dumps(model_id))
@@ -215,6 +214,7 @@ def _build_script(
         .replace("MAXTOK_JS", json.dumps(max_tokens))
         .replace("ENDPOINT_JS", json.dumps(API_ENDPOINT))
         .replace("ANON_ID_JS", json.dumps(anonymous_user_id))
+        .replace("API_BASE_JS", json.dumps(API_BASE))
     )
 
 
@@ -254,6 +254,7 @@ class _NDJSONParser:
                     yield final_content
                 self.done = True
 
+
 # Persistent browser session (reused across turns). Because reCAPTCHA Enterprise
 # only mints a token in a session with a real display, the persistent session
 # starts headless and is recreated headful on the first turn if the headless
@@ -289,7 +290,6 @@ async def _ensure_session(headless: bool, proxy: Optional[str] = None) -> CDPSes
     two modes cannot coexist and reCAPTCHA token minting may require headful.
     """
     global _allenai_session, _allenai_initialized, _allenai_headless
-    mode = "headful" if not headless else "headless"
 
     if _allenai_session is not None and _allenai_initialized:
         try:
@@ -439,8 +439,15 @@ async def _run_browser(
     """
     for headless in (True, False):
         status = await _attempt(
-            headless, content, model_id, temperature, top_p, max_tokens,
-            timeout, output, proxy,
+            headless,
+            content,
+            model_id,
+            temperature,
+            top_p,
+            max_tokens,
+            timeout,
+            output,
+            proxy,
         )
         if status == "ok" or status == "error":
             return
@@ -462,9 +469,11 @@ def _stream_deltas(
 
     def worker() -> None:
         try:
-            asyncio.run(_run_browser(
-                content, model_id, temperature, top_p, max_tokens, timeout, output, proxy
-            ))
+            asyncio.run(
+                _run_browser(
+                    content, model_id, temperature, top_p, max_tokens, timeout, output, proxy
+                )
+            )
         except Exception as exc:
             output.put(("error", str(exc)))
 
@@ -521,12 +530,29 @@ class Completions(BaseCompletions):
 
         if stream:
             return self._create_stream(
-                request_id, created_time, model, content, model_id,
-                temp, tp, mt, effective_timeout, proxy or proxies,
+                request_id,
+                created_time,
+                model,
+                content,
+                model_id,
+                temp,
+                tp,
+                mt,
+                effective_timeout,
+                proxy or proxies,
             )
         return self._create_non_stream(
-            request_id, created_time, model, content, model_id, messages,
-            temp, tp, mt, effective_timeout, proxy or proxies,
+            request_id,
+            created_time,
+            model,
+            content,
+            model_id,
+            messages,
+            temp,
+            tp,
+            mt,
+            effective_timeout,
+            proxy or proxies,
         )
 
     def _create_stream(
@@ -545,7 +571,12 @@ class Completions(BaseCompletions):
         first = True
         try:
             for delta_text in _stream_deltas(
-                content, model_id, temperature, top_p, max_tokens, timeout,
+                content,
+                model_id,
+                temperature,
+                top_p,
+                max_tokens,
+                timeout,
                 proxy=proxy,
             ):
                 role = "assistant" if first else None
@@ -592,7 +623,12 @@ class Completions(BaseCompletions):
     ) -> ChatCompletion:
         parts: List[str] = []
         for delta_text in _stream_deltas(
-            content, model_id, temperature, top_p, max_tokens, timeout,
+            content,
+            model_id,
+            temperature,
+            top_p,
+            max_tokens,
+            timeout,
             proxy=proxy,
         ):
             parts.append(delta_text)

@@ -126,55 +126,6 @@ class BraveVideos(BraveBase):
 
         return fetched_results[:max_results]
 
-    def _fetch_page(self, params: dict[str, str]) -> str:
-        """Fetch HTML page from Brave videos search.
-
-        Args:
-            params: Query parameters for the request.
-
-        Returns:
-            HTML content of the response.
-
-        Raises:
-            Exception: If the request fails after retries.
-        """
-        headers = dict(self.session.headers) if getattr(self, "session", None) else {}
-        headers.update(
-            {
-                "Referer": "https://search.brave.com/",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-            }
-        )
-
-        attempts = 3
-        backoff = 1.0
-        last_exc: Exception | None = None
-
-        for attempt in range(attempts):
-            try:
-                resp = self.session.get(
-                    self.search_url,
-                    params=params,
-                    headers=headers,
-                    timeout=self.timeout,
-                )
-                resp.raise_for_status()
-                return resp.text
-            except Exception as exc:
-                last_exc = exc
-                try:
-                    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-                except Exception:
-                    code = None
-                if code in (429, 500, 502, 503, 504):
-                    sleep(backoff)
-                    backoff *= 2
-                    continue
-                raise Exception(f"Failed to GET {self.search_url}: {exc}") from exc
-
-        raise Exception(f"Failed to GET {self.search_url} after retries: {last_exc}") from last_exc
-
     def _parse_results_from_html(self, html: str) -> list[VideosResult]:
         """Parse HTML and extract video search results.
 
@@ -258,9 +209,24 @@ class BraveVideos(BraveBase):
             if any(
                 month in text.lower()
                 for month in (
-                    "jan", "feb", "mar", "apr", "may", "jun", "jul",
-                    "aug", "sep", "oct", "nov", "dec", "hour", "day",
-                    "week", "month", "year", "ago",
+                    "jan",
+                    "feb",
+                    "mar",
+                    "apr",
+                    "may",
+                    "jun",
+                    "jul",
+                    "aug",
+                    "sep",
+                    "oct",
+                    "nov",
+                    "dec",
+                    "hour",
+                    "day",
+                    "week",
+                    "month",
+                    "year",
+                    "ago",
                 )
             ):
                 published = text
@@ -281,7 +247,6 @@ class BraveVideos(BraveBase):
             content=description,
             images={"thumbnail": thumbnail} if thumbnail else {},
         )
-
 
     def _parse_view_count(self, text: str) -> int:
         """Parse view count from text like '1.31M' or '17K'.

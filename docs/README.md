@@ -41,8 +41,9 @@ This hub is organized around the actual modules that live inside the repository,
 > Neither is part of the current codebase. The supported CLI engines are `ddg`
 > (also accepted as `duckduckgo`), `bing`, `yahoo`, `brave`, `mojeek`,
 > `wikipedia`, `serpbase`, and `parallel` — see [cli.md](cli.md) and
-> [search.md](search.md). Weather helpers still live in `llm4free/Extra` but have
-> no dedicated doc page.
+> [search.md](search.md). Weather helpers live in the search engine modules
+> (`llm4free/search/engines/duckduckgo/weather.py` and
+> `llm4free/search/engines/yahoo/weather.py`) but have no dedicated doc page.
 
 ## How to Use This Hub
 
