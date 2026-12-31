@@ -97,19 +97,44 @@ def _build_zai_script(prompt: str) -> str:
 def _extract_reply(body: str, user_prompt: str) -> str:
     """Extract the assistant's reply from the full page text.
 
-    The reply follows the user's message and ends at the first page-chrome
-    footer marker.
+    Fallback used when the ``.chat-assistant`` node is unavailable. The reply
+    follows the *last* occurrence of the user's message — but a model that
+    echoes the prompt inside its own thinking would still match there, so the
+    structured node (:func:`_assistant_text_js`) is preferred.
     """
     if not body:
         return ""
     idx = body.rfind(user_prompt)
     if idx == -1:
-        # Fallback: return everything before the first footer marker.
-        body = _cut_footer(body)
-        return body.strip()
+        return _cut_footer(body).strip()
     tail = body[idx + len(user_prompt):]
     tail = _cut_footer(tail)
     return tail.strip()
+
+
+_ASSISTANT_TEXT_JS = (
+    "(function(){var n=document.querySelectorAll('.chat-assistant');"
+    "return n.length?(n[n.length-1].innerText||''):null;})()"
+)
+
+
+def _strip_reasoning(text: str) -> str:
+    """Return only the final answer, hiding the model's thinking stream.
+
+    The chat node streams ``Thinking...\n\nThe user wants...`` while reasoning,
+    then ``Thought Process\n\n<answer>`` once the answer starts. Anything in
+    the thinking phase (no ``Thought Process`` marker yet, or a leading
+    ``Thinking`` line) yields ``""`` so no reasoning text is emitted as the
+    reply.
+    """
+    if not text:
+        return ""
+    text = _cut_footer(text).strip()
+    if "Thought Process" in text:
+        return text.rsplit("Thought Process", 1)[-1].strip()
+    if text.startswith("Thinking"):
+        return ""
+    return text
 
 
 def _cut_footer(text: str) -> str:
@@ -208,12 +233,18 @@ async def _run_browser(
                 timeout=0.5,
             )
             try:
-                body = await session.evaluate_js("document.body.innerText || ''")
+                # Prefer the dedicated assistant node; fall back to a body scrape
+                # when the SPA markup changes.
+                node = await session.evaluate_js(_ASSISTANT_TEXT_JS)
+                if not isinstance(node, str) or not node.strip():
+                    body = await session.evaluate_js("document.body.innerText || ''")
+                    node = _extract_reply(body, prompt) if isinstance(body, str) else ""
+                body = node
             except Exception:
                 body = ""
             if isinstance(body, str):
-                body_len = len(body)
-                reply = _extract_reply(body, prompt)
+                body_len = max(body_len, len(body))
+                reply = _strip_reasoning(body)
                 if reply and reply != current:
                     delta = reply[len(current):]
                     if delta:
