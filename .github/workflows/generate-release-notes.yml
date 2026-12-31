@@ -132,6 +132,30 @@ jobs:
           {full}
           """).strip()
 
+          def clean_notes(text: str) -> str:
+              """Strip a single outer ```lang ... ``` fence models sometimes emit.
+
+              Models occasionally wrap the whole release note in one fenced code
+              block, which makes GitHub render it as plain code. Unwrap only when
+              the outer fence is unlabeled or markup-ish AND the inner fence
+              count is balanced, so real ```bash blocks are left alone.
+              """
+              text = text.strip()
+              lines = text.splitlines()
+              if (
+                  len(lines) < 2
+                  or not lines[0].startswith("```")
+                  or not lines[-1].lstrip().startswith("```")
+              ):
+                  return text
+              lang = lines[0][3:].strip().lower()
+              if lang not in ("", "markdown", "md", "text", "plaintext"):
+                  return text
+              body = lines[1:-1]
+              if sum(1 for line in body if line.lstrip().startswith("```")) % 2:
+                  return text
+              return "\n".join(body).strip()
+
           notes = ""
           try:
               from llm4free import Client
@@ -158,7 +182,7 @@ jobs:
                           stream=False,
                       )
                       content = getattr(getattr(resp, "choices", [None])[0], "message", None)
-                      notes = getattr(content, "content", "") or ""
+                      notes = clean_notes(getattr(content, "content", "") or "")
                       if notes.strip():
                           print(f"✅ Generated via {getattr(client.chat.completions, 'last_provider', 'auto')} "
                                 f"(attempt {attempt}/{MAX_ATTEMPTS})")
