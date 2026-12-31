@@ -324,7 +324,7 @@ audio_path = tts.tts("Hello from LLM4Free")
 ```
 
 > [!NOTE]
-> TTS provider classes include `ElevenlabsTTS`, `DeepgramTTS`, `KittenTTS`, `KyutaiTTS`, `LuxTTS`, `MurfAITTS`, `OpenAIFMTTS`, `ParlerTTS`, `PocketTTS`, `QwenTTS`, `SherpaTTS`, `StreamElements`, `TTSAI`, `TTSOpenTTS`, `XLNKTTS`. Some require an `api_key`.
+> TTS provider classes include `ElevenlabsTTS`, `KittenTTS`, `KyutaiTTS`, `MurfAITTS`, `ParlerTTS`, `PocketTTS`, `SherpaTTS`, `StreamElements`, `TTSAI`, `TTSOpenTTS`, `XLNKTTS`. Some require an `api_key`.
 
 ---
 

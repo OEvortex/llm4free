@@ -9,7 +9,7 @@
 
 <h1>LLM4Free</h1>
 
-<p><strong>A collection of reverse-engineered website AIs — 40+ free LLM chat, image, speech, and search backends exposed through one OpenAI-compatible interface.</strong></p>
+<p><strong>A collection of 35 chat, 13 image, and 11 text-to-speech providers plus 9 search engines — exposed through one OpenAI-compatible interface.</strong></p>
 
 <p>
   <a href="https://pypi.org/project/llm4free/"><img src="https://img.shields.io/pypi/v/llm4free.svg?style=flat-square&logo=pypi&label=PyPI" alt="PyPI Version"></a>
@@ -38,26 +38,12 @@ LLM4Free is a Python package that collects **reverse-engineered backends for thi
 
 Every backend is adapted to the same response shapes, so you can switch providers by changing one argument. The unified `Client` adds automatic provider selection, model resolution, instance caching, and failover.
 
-- **Chat:** 31 LLM providers, most usable without an API key
+- **Chat:** 22 free and 13 authenticated LLM providers
 - **Images:** 13 text-to-image providers
-- **Speech:** 14 text-to-speech and 2 speech-to-text providers
-- **Search:** DuckDuckGo, Bing, Brave, Yahoo, Mojeek, Parallel, SerpBase, Wikipedia
+- **Speech:** 11 text-to-speech and 2 speech-to-text providers
+- **Search:** DuckDuckGo, Bing, Brave, Yahoo, Mojeek, Wikipedia, Parallel, SerpBase, Serply
 - **Serving:** a FastAPI server exposing OpenAI- and Anthropic-compatible endpoints
 - **Utilities:** HTML parsing, crawling, GitHub data, temporary mail, user-agent rotation, and more
-
-## Scope and disclaimer
-
-> [!WARNING]
-> **This package is a collection, not a reverse-engineering tool.**
->
-> The providers in LLM4Free wrap the public web interfaces of third-party AI services that were reverse-engineered into API-style backends. LLM4Free collects those backends and adapts them to an OpenAI-compatible interface; it does not itself perform reverse engineering.
->
-> - LLM4Free is **not affiliated with or endorsed by** any provider it wraps.
-> - Third-party endpoints may change, rate-limit, or block access at any time. Availability is best-effort.
-> - You are responsible for complying with each provider's terms of service and all applicable laws.
-> - The software is provided **as is**, without warranty of any kind.
-
-See [LEGAL_NOTICE.md](LEGAL_NOTICE.md) for the full terms.
 
 ## Key features
 
@@ -65,7 +51,7 @@ See [LEGAL_NOTICE.md](LEGAL_NOTICE.md) for the full terms.
 |---|---|
 | OpenAI-compatible chat | `chat.completions.create(...)` with streaming and tool calling |
 | OpenAI-compatible images | `images.generate(...)` / `images.create(...)` |
-| OpenAI-compatible speech | `audio.speech.create(...)` and `audio.transcriptions.create(...)` |
+| OpenAI-compatible speech | `audio.speech.create(...)` for TTS; STT providers expose `audio.transcriptions.create(...)` |
 | Unified client | Automatic provider selection, model resolution, caching, failover |
 | Free-first defaults | Auth-required providers are excluded unless explicitly enabled |
 | Model registry | Enumerate providers, models, and voices programmatically |
@@ -123,8 +109,7 @@ docker build -t llm4free-api .
 docker run -p 8000:8000 llm4free-api
 ```
 
-> [!NOTE]
-> No pre-built Docker image is published. The `Dockerfile` builds the image from source at build time. See [docs/DOCKER.md](docs/DOCKER.md) for Compose profiles and deployment options.
+The `Dockerfile` builds the image from source at build time. See [docs/DOCKER.md](docs/DOCKER.md) for Compose profiles and deployment options.
 
 ## Quick start
 
@@ -356,7 +341,7 @@ client.search.weather("Tokyo", engine="yahoo")
 client.search.text("fastapi").to_dict()
 ```
 
-Engines: `duckduckgo`, `bing`, `brave`, `yahoo`, `mojeek`, `wikipedia`, `parallel`, and `serpbase` (requires `SERPBASE_API_KEY`). Auto mode fails over across engines; inspect support with `client.search.list_engines()` and `client.search.capabilities()`.
+Engines: `duckduckgo`, `bing`, `brave`, `yahoo`, `mojeek`, `wikipedia`, `parallel`, `serpbase` (requires `SERPBASE_API_KEY`), and `serply`. Auto mode fails over across engines; inspect support with `client.search.list_engines()` and `client.search.capabilities()`.
 
 The engine classes are still available for direct use:
 
@@ -367,7 +352,7 @@ search = DuckDuckGoSearch()
 results = search.text("best practices for API design", max_results=5)
 
 for result in results:
-    print(result["title"], result["href"])
+    print(result.title, result.href)
 ```
 
 ## Provider catalog
@@ -378,23 +363,28 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 
 | Provider | Class | Notes |
 |---|---|---|
+| AIForg | `AIForg` | — |
+| AkashGPT | `AkashGPT` | — |
+| AllenAI | `AllenAI` | AllenAI Playground |
+| AskMeAI | `AskMeAI` | Agentic chat front-end, SSE streaming |
+| ChatBotChatApp | `ChatBotChatApp` | Multiple hosted models, SSE streaming |
+| ChatGPT | `ChatGPT` | Public ChatGPT front-end |
+| ChatJimmy | `ChatJimmy` | — |
+| DeepInfra | `DeepInfra` | — |
+| GPTMe | `GPTMe` | GPT.me chat — `gpt-6-luna`, `gpt-6-1-terra` |
 | Gemini | `Gemini` | Multiple Gemini models |
 | GptFree | `GptFree` | GPT-4o-compatible endpoint |
-| GPTMe | `GPTMe` | GPT.me chat — `gpt-6-luna`, `gpt-6-1-terra` |
-| ChatGPT | `ChatGPT` | Public ChatGPT front-end |
-| Toolbaz | `Toolbaz` | Multiple models |
 | IBM | `IBM` | IBM Granite Playground |
-| PiAI | `PiAI` | Inflection Pi front-end |
-| AkashGPT | `AkashGPT` | — |
-| ChatJimmy | `ChatJimmy` | — |
-| ChatBotChatApp | `ChatBotChatApp` | Multiple hosted models, SSE streaming |
-| AskMeAI | `AskMeAI` | Agentic chat front-end, SSE streaming |
 | K2Think | `K2Think` | — |
 | Miklium | `Miklium` | — |
 | Netwrck | `Netwrck` | — |
+| NoteGPT | `NoteGPT` | `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3/R1` |
 | OllamaSwarm | `OllamaSwarm` | Ollama-style swarm endpoint |
+| PiAI | `PiAI` | Inflection Pi front-end |
+| Toolbaz | `Toolbaz` | Multiple models |
 | TypliAI | `TypliAI` | — |
-| NoteGPT | `NoteGPT` | Anonymous endpoint: `gpt-4.1-mini`, `gpt-4o-mini`, `gemini-3.1-flash-lite`, `deepseek-v4-flash`, `TA/deepseek-ai/DeepSeek-V3/R1` |
+| Venice | `Venice` | — |
+| Zai | `Zai` | — |
 
 ### Chat — authenticated
 
@@ -402,7 +392,6 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 |---|---|---|
 | Cerebras | `Cerebras` | `llm.Auth.unified` (from `provider.yaml`) |
 | DeepAI | `DeepAI` | `llm.Auth.deep_ai` |
-| DeepInfra | `DeepInfra` | `llm.Auth.deepinfra` |
 | Groq | `Groq` | `llm.Auth.unified` (from `provider.yaml`) |
 | HuggingFace | `HuggingFace` | `llm.Auth.unified` (from `provider.yaml`) |
 | Nvidia | `Nvidia` | `llm.Auth.unified` (from `provider.yaml`) |
@@ -417,11 +406,11 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 
 ### Text-to-image
 
-`BingImageAI`, `Lexica`, `MagicHourAI`, `MagicStudioAI`, `MiragicAI`, `NoLoginTool`, `OneFreeAI`, `PerchanceAI`, `PollinationsAI`, `RaphaelAI`, `StableHordeAI`, `TogetherImage`, `VisualGPT`
+Free: `Lexica`, `MagicHourAI`, `MagicStudioAI`, `MiragicAI`, `NoLoginTool`, `OneFreeAI`, `PerchanceAI`, `PollinationsAI`, `StableHordeAI`. Key required: `BingImageAI`, `RaphaelAI`, `TogetherImage`, `VisualGPT`.
 
 ### Text-to-speech
 
-`DeepgramTTS`, `ElevenlabsTTS` (key required), `KittenTTS`, `LuxTTS`, `MurfAITTS`, `OpenAIFMTTS`, `ParlerTTS`, `KyutaiTTS`, `QwenTTS`, `SherpaTTS`, `StreamElements`, `TTSAI`, `TTSOpenTTS`, `XLNKTTS`
+`ElevenlabsTTS` (key required), `KittenTTS`, `KyutaiTTS`, `MurfAITTS`, `ParlerTTS`, `PocketTTS`, `SherpaTTS`, `StreamElements`, `TTSAI`, `TTSOpenTTS`, `XLNKTTS`
 
 ### Speech-to-text
 
@@ -432,7 +421,7 @@ All chat providers implement `chat.completions.create(...)`. Auth-required provi
 | Module | Classes |
 |---|---|
 | `llm4free.search` | `DuckDuckGoSearch`, `BingSearch`, `BraveSearch`, `YahooSearch`, `Search`, `SearchResponse` |
-| `llm4free.search.engines` | `Mojeek`, `Parallel`, `SerpBase`, `Wikipedia` |
+| `llm4free.search.engines` | `Mojeek`, `Parallel`, `SerpBase`, `Serply`, `Wikipedia` |
 
 ## Model registry
 
@@ -479,7 +468,7 @@ run_api(host="0.0.0.0", port=8000)
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/health` | Health check |
+| `GET` | `/monitor/health` | Health check |
 | `GET` | `/v1/models` | List models |
 | `GET` | `/v1/models/{model}` | Retrieve a model |
 | `GET` | `/v1/providers` | List chat providers |
@@ -512,8 +501,7 @@ docker compose up llm4free-api
 docker compose -f docker-compose.yml -f docker-compose.no-auth.yml up llm4free-api
 ```
 
-> [!NOTE]
-> The server has authentication and rate limiting disabled by default. Do not expose it to untrusted networks without adding your own controls.
+The server has authentication and rate limiting disabled by default. Add your own controls before exposing it to untrusted networks.
 
 Full reference: [docs/openai-api-server.md](docs/openai-api-server.md) | Deployment: [docs/DOCKER.md](docs/DOCKER.md)
 
@@ -539,15 +527,15 @@ llm4free search -k "climate change" -e bing
 
 | Command | Engines |
 |---|---|
-| `text` | `ddg`, `bing`, `yahoo`, `brave`, `mojeek`, `parallel`, `wikipedia`, `serpbase` |
+| `text` | `ddg`, `bing`, `yahoo`, `brave`, `mojeek`, `parallel`, `wikipedia`, `serpbase`, `serply` |
 | `images` | `ddg`, `bing`, `yahoo`, `brave` |
 | `videos` | `ddg`, `brave`, `yahoo` |
 | `news` | `ddg`, `bing`, `yahoo`, `brave` |
 | `suggestions` | `ddg`, `bing`, `yahoo`, `brave` |
-| `answers` | `ddg` |
-| `maps` | `ddg` |
-| `translate` | `ddg` |
-| `weather` | `ddg` |
+| `answers` | `ddg`, `yahoo` |
+| `maps` | `ddg`, `yahoo` |
+| `translate` | `ddg`, `yahoo` |
+| `weather` | `ddg`, `yahoo` |
 
 ```bash
 llm4free text -k "climate change" -e bing

@@ -69,9 +69,8 @@ Client.get_free_tts_providers()
 
 ### Speech Providers (TTS)
 
-`DeepgramTTS`, `ElevenlabsTTS`, `KittenTTS`, `LuxTTS`, `MurfAITTS`,
-`OpenAIFMTTS`, `ParlerTTS`, `PocketTTS`, `QwenTTS`, `SherpaTTS`, `StreamElements`,
-`TTSAI`, `TTSOpenTTS`, `XLNKTTS`.
+`ElevenlabsTTS`, `KittenTTS`, `MurfAITTS`, `ParlerTTS`, `PocketTTS`,
+`SherpaTTS`, `StreamElements`, `TTSAI`, `TTSOpenTTS`, `XLNKTTS`.
 
 > `PocketTTS` subclasses `KyutaiTTS`; the latter is available from
 > `llm4free.TTS.pockettts` but is not re-exported by `llm4free.TTS`.
