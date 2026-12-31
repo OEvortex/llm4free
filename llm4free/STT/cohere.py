@@ -8,9 +8,8 @@ multilingual speech-to-text transcription service hosted on Hugging Face Spaces.
 import json
 from typing import Any, BinaryIO, Generator, List, Optional, cast
 
-from llm4free.browser_requests._http import compat as requests
-
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as requests
 from llm4free.litagent import LitAgent
 from llm4free.STT.base import (
     BaseSTTAudio,

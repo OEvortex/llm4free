@@ -76,8 +76,6 @@ MODELS: Dict[str, str] = {
 AVAILABLE_MODELS = list(MODELS.keys())
 
 
-
-
 _BUILD_SCRIPT_TEMPLATE = """\
 (async () => {
   window.__ai = {out: [], done: false, err: null, status: null, cur: 0};
@@ -207,8 +205,7 @@ def _build_script(
     anonymous_user_id: str,
 ) -> str:
     return (
-        _BUILD_SCRIPT_TEMPLATE
-        .replace("SITEKEY_JS", json.dumps(RECAPTCHA_SITEKEY))
+        _BUILD_SCRIPT_TEMPLATE.replace("SITEKEY_JS", json.dumps(RECAPTCHA_SITEKEY))
         .replace("ACTION_JS", json.dumps(CAPTCHA_ACTION))
         .replace("CONTENT_JS", json.dumps(content))
         .replace("MODEL_ID_JS", json.dumps(model_id))
@@ -256,6 +253,7 @@ class _NDJSONParser:
                 if final_content and not self.full_content:
                     yield final_content
                 self.done = True
+
 
 # Persistent browser session (reused across turns). Because reCAPTCHA Enterprise
 # only mints a token in a session with a real display, the persistent session
@@ -441,8 +439,15 @@ async def _run_browser(
     """
     for headless in (True, False):
         status = await _attempt(
-            headless, content, model_id, temperature, top_p, max_tokens,
-            timeout, output, proxy,
+            headless,
+            content,
+            model_id,
+            temperature,
+            top_p,
+            max_tokens,
+            timeout,
+            output,
+            proxy,
         )
         if status == "ok" or status == "error":
             return
@@ -464,9 +469,11 @@ def _stream_deltas(
 
     def worker() -> None:
         try:
-            asyncio.run(_run_browser(
-                content, model_id, temperature, top_p, max_tokens, timeout, output, proxy
-            ))
+            asyncio.run(
+                _run_browser(
+                    content, model_id, temperature, top_p, max_tokens, timeout, output, proxy
+                )
+            )
         except Exception as exc:
             output.put(("error", str(exc)))
 
@@ -523,12 +530,29 @@ class Completions(BaseCompletions):
 
         if stream:
             return self._create_stream(
-                request_id, created_time, model, content, model_id,
-                temp, tp, mt, effective_timeout, proxy or proxies,
+                request_id,
+                created_time,
+                model,
+                content,
+                model_id,
+                temp,
+                tp,
+                mt,
+                effective_timeout,
+                proxy or proxies,
             )
         return self._create_non_stream(
-            request_id, created_time, model, content, model_id, messages,
-            temp, tp, mt, effective_timeout, proxy or proxies,
+            request_id,
+            created_time,
+            model,
+            content,
+            model_id,
+            messages,
+            temp,
+            tp,
+            mt,
+            effective_timeout,
+            proxy or proxies,
         )
 
     def _create_stream(
@@ -547,7 +571,12 @@ class Completions(BaseCompletions):
         first = True
         try:
             for delta_text in _stream_deltas(
-                content, model_id, temperature, top_p, max_tokens, timeout,
+                content,
+                model_id,
+                temperature,
+                top_p,
+                max_tokens,
+                timeout,
                 proxy=proxy,
             ):
                 role = "assistant" if first else None
@@ -594,7 +623,12 @@ class Completions(BaseCompletions):
     ) -> ChatCompletion:
         parts: List[str] = []
         for delta_text in _stream_deltas(
-            content, model_id, temperature, top_p, max_tokens, timeout,
+            content,
+            model_id,
+            temperature,
+            top_p,
+            max_tokens,
+            timeout,
             proxy=proxy,
         ):
             parts.append(delta_text)

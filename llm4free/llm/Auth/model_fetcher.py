@@ -133,9 +133,7 @@ def raw_model_list(payload: Any, parser: ModelParserConfig | None = None) -> Lis
     return []
 
 
-def parse_models(
-    payload: Any, parser: ModelParserConfig, *, slug: str = ""
-) -> List[FetchedModel]:
+def parse_models(payload: Any, parser: ModelParserConfig, *, slug: str = "") -> List[FetchedModel]:
     """Map a provider payload onto :class:`FetchedModel` entries.
 
     Args:
@@ -287,11 +285,12 @@ def refresh_all_provider_models(api_key: Optional[str] = None) -> Dict[str, int]
     from .catalog import generated_providers
 
     return {
-        info.slug: refresh_provider_models(info.slug, api_key)
-        for info in generated_providers()
+        info.slug: refresh_provider_models(info.slug, api_key) for info in generated_providers()
     }
 
 
-def fetched_model_summary(info: ProviderInfo, api_key: Optional[str] = None) -> List[Dict[str, Any]]:
+def fetched_model_summary(
+    info: ProviderInfo, api_key: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """Model metadata as plain dicts, for documentation or CLI output."""
     return [model.to_dict() for model in get_fetched_models(info, api_key)]

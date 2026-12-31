@@ -8,10 +8,11 @@ same OpenAI-style surface: `provider.chat.completions.create(...)`.
 ```python
 from llm4free.llm.base import OpenAICompatibleProvider
 
+
 class MyProvider(OpenAICompatibleProvider):
     AVAILABLE_MODELS = ["my-model"]
-    required_auth = False        # True if an API key is mandatory
-    supports_tools = False       # True for native tool calling
+    required_auth = False  # True if an API key is mandatory
+    supports_tools = False  # True for native tool calling
 
     def __init__(self, api_key=None, proxies=None):
         super().__init__(proxies=proxies)
@@ -20,6 +21,7 @@ class MyProvider(OpenAICompatibleProvider):
     @property
     def models(self):
         from llm4free.llm.base import SimpleModelList
+
         return SimpleModelList(self.AVAILABLE_MODELS)
 ```
 
@@ -36,11 +38,11 @@ provider does not need to understand OpenAI `tools` payloads.
 ```python
 from llm4free import Client
 
-Client.get_chat_providers()        # all chat providers
-Client.get_free_chat_providers()   # chat providers with required_auth = False
-Client.get_image_providers()       # all text-to-image providers
+Client.get_chat_providers()  # all chat providers
+Client.get_free_chat_providers()  # chat providers with required_auth = False
+Client.get_image_providers()  # all text-to-image providers
 Client.get_free_image_providers()
-Client.get_tts_providers()         # all text-to-speech providers
+Client.get_tts_providers()  # all text-to-speech providers
 Client.get_free_tts_providers()
 ```
 
@@ -180,8 +182,9 @@ class Completions(BaseCompletions):
     def __init__(self, client):
         self._client = client
 
-    def create(self, *, model, messages, stream=False, **kwargs):
-        ...  # return a ChatCompletion or a generator of ChatCompletionChunk
+    def create(
+        self, *, model, messages, stream=False, **kwargs
+    ): ...  # return a ChatCompletion or a generator of ChatCompletionChunk
 
 
 class Chat(BaseChat):
@@ -214,5 +217,6 @@ client = Client(api_key="sk-...", drop_auth_providers=False)
 
 # Or pass credentials straight to a provider class
 from llm4free.llm.Auth import Groq
+
 ai = Groq(api_key="gsk-...")
 ```

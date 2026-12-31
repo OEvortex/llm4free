@@ -22,10 +22,10 @@ from typing import (
     overload,
 )
 
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
 from llm4free.AIbase import ModelList, SimpleModelList  # noqa: F401 (re-exported to providers)
+from llm4free.browser_requests._http import compat as requests
 
 # Import the utils for response structures
 from llm4free.browser_requests._http.exceptions import CurlError
@@ -71,6 +71,7 @@ class FunctionDefinition(TypedDict):
 @dataclass
 class Tool:
     """Tool class that can be passed to the provider"""
+
     name: str
     description: str
     parameters: Dict[str, Dict[str, Any]]
@@ -431,15 +432,10 @@ class BaseCompletions(ABC):
             function = getattr(call, "function", None)
             name = getattr(function, "name", "unknown")
             arguments = getattr(function, "arguments", "{}")
-        return (
-            f"<invoke><tool_name>{name}</tool_name>"
-            f"<parameters>{arguments}</parameters></invoke>"
-        )
+        return f"<invoke><tool_name>{name}</tool_name><parameters>{arguments}</parameters></invoke>"
 
     @classmethod
-    def _normalize_messages_for_prompt(
-        cls, messages: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
+    def _normalize_messages_for_prompt(cls, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Convert OpenAI tool messages into plain text for non-native providers.
 
         Providers on the XML tool loop often ignore ``role: "tool"`` messages
@@ -464,9 +460,7 @@ class BaseCompletions(ABC):
 
             tool_calls = message.get("tool_calls")
             if role == "assistant" and tool_calls:
-                call_text = "\n".join(
-                    cls._format_tool_call_for_prompt(call) for call in tool_calls
-                )
+                call_text = "\n".join(cls._format_tool_call_for_prompt(call) for call in tool_calls)
                 content = message.get("content") or ""
                 normalized_message = {
                     key: value for key, value in message.items() if key != "tool_calls"
@@ -696,9 +690,7 @@ class OpenAICompatCompletions(BaseCompletions):
 
         if stream:
             return self._create_stream(request_id, created_time, model, payload, timeout, proxies)
-        return self._create_non_stream(
-            request_id, created_time, model, payload, timeout, proxies
-        )
+        return self._create_non_stream(request_id, created_time, model, payload, timeout, proxies)
 
     def _post(
         self,
@@ -791,9 +783,7 @@ class OpenAICompatCompletions(BaseCompletions):
                     usage_data = data.get("usage", {})
                     if usage_data:
                         prompt_tokens = usage_data.get("prompt_tokens", prompt_tokens)
-                        completion_tokens = usage_data.get(
-                            "completion_tokens", completion_tokens
-                        )
+                        completion_tokens = usage_data.get("completion_tokens", completion_tokens)
                         total_tokens = usage_data.get("total_tokens", total_tokens)
 
                     content = self._delta_text(delta_data)
@@ -911,7 +901,9 @@ class OpenAICompatCompletions(BaseCompletions):
             return ChatCompletion(
                 id=request_id if self.non_stream_echo_ids else data.get("id", request_id),
                 choices=choices,
-                created=created_time if self.non_stream_echo_ids else data.get("created", created_time),
+                created=created_time
+                if self.non_stream_echo_ids
+                else data.get("created", created_time),
                 model=data.get("model", model),
                 usage=usage,
             )
@@ -929,9 +921,7 @@ class BrowserStreamCompletions(BaseCompletions):
     def __init__(self, client: Any) -> None:
         self._client = client
 
-    def _stream_conversation(
-        self, messages: List[Dict[str, Any]], timeout: int
-    ) -> Iterable[str]:
+    def _stream_conversation(self, messages: List[Dict[str, Any]], timeout: int) -> Iterable[str]:
         raise NotImplementedError
 
     def create(

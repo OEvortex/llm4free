@@ -322,11 +322,11 @@ from llm4free import Client
 client = Client()
 response = client.search.create(
     query="best practices for API design",
-    engine="auto",       # or "duckduckgo", "bing", "brave", ...
+    engine="auto",  # or "duckduckgo", "bing", "brave", ...
     max_results=5,
 )
 
-print(response.engine)   # e.g. "duckduckgo"
+print(response.engine)  # e.g. "duckduckgo"
 for result in response.data:
     print(result.title, result.href)
 ```

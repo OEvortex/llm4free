@@ -214,7 +214,7 @@ for rel in ("next", "last"):
     if rel in r.links:
         print(rel, r.links[rel]["url"])
 
-print([h.status_code for h in r.history])   # e.g. [302, 302]
+print([h.status_code for h in r.history])  # e.g. [302, 302]
 ```
 
 ## Sessions & connection pooling
@@ -225,8 +225,8 @@ the stdlib backend — **reuses keep‑alive connections**. Connections are pool
 
 ```python
 with Client() as c:
-    c.get("https://api.example.com/a")   # opens a socket …
-    c.get("https://api.example.com/b")   # … reuses it (same origin)
+    c.get("https://api.example.com/a")  # opens a socket …
+    c.get("https://api.example.com/b")  # … reuses it (same origin)
 ```
 
 A pooled socket that the peer closed while idle is transparently re‑established —
@@ -271,9 +271,9 @@ provides `aiter_bytes`, `aiter_lines`, and `aiter_sse`.
 ```python
 from llm4free.browser_requests._http.auth import BasicAuth, BearerAuth, DigestAuth
 
-client.get(url, auth=("user", "pw"))            # Basic
-client.get(url, auth=BasicAuth("user", "pw"))   # Basic
-client.get(url, auth=BearerAuth("token"))        # Bearer
+client.get(url, auth=("user", "pw"))  # Basic
+client.get(url, auth=BasicAuth("user", "pw"))  # Basic
+client.get(url, auth=BearerAuth("token"))  # Bearer
 client.get(url, auth=lambda h: h.merged({"X-Key": "abc"}))  # callable
 
 # Digest — challenge/response, retried once after a 401 automatically
@@ -319,9 +319,9 @@ stdlib (`transport/proxy.py`).
 `verify` accepts several forms, matching `requests`:
 
 ```python
-Client(verify=False)                          # skip verification (opt-in only!)
-Client(verify="/etc/ssl/ca-bundle.pem")      # custom CA file
-Client(verify="/etc/ssl/certs")              # CA directory (capath)
+Client(verify=False)  # skip verification (opt-in only!)
+Client(verify="/etc/ssl/ca-bundle.pem")  # custom CA file
+Client(verify="/etc/ssl/certs")  # CA directory (capath)
 Client(verify=ssl.create_default_context())  # a pre-built context
 ```
 
@@ -376,10 +376,10 @@ is the **only** place that chooses an engine. Behavior:
 ```python
 from llm4free.browser_requests._http.transport import get_sync_transport
 
-get_sync_transport(None)                       # stdlib HTTP/1.1, pooled
-get_sync_transport("chrome124")                # primp (or ordered-header fallback)
+get_sync_transport(None)  # stdlib HTTP/1.1, pooled
+get_sync_transport("chrome124")  # primp (or ordered-header fallback)
 get_sync_transport("chrome124", backend="stdlib")  # force ordered-header engine
-get_sync_transport(None, http2=True)           # primp plain HTTP/2
+get_sync_transport(None, http2=True)  # primp plain HTTP/2
 ```
 
 Known target aliases and their concrete resolutions live in
@@ -393,8 +393,10 @@ Register callables fired around each request/response (like `httpx`):
 def on_request(request):
     print("→", request.method, request.url)
 
+
 def on_response(response):
     print("←", response.status_code)
+
 
 client = Client(event_hooks={"request": [on_request], "response": [on_response]})
 ```
@@ -464,7 +466,7 @@ namespace — so most provider files migrate by **changing one import line**.
 
 ```python
 # from curl_cffi import requests          # before
-from llm4free.browser_requests._http import compat as requests   # after
+from llm4free.browser_requests._http import compat as requests  # after
 
 with requests.Session(impersonate="chrome124") as s:
     r = s.get(url, timeout=15, stream=True)

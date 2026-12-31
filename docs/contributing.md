@@ -136,7 +136,9 @@ class Chat(BaseChat):
 
 
 class Completions(BaseCompletions):
-    def create(self, *, model: str, messages: List[Dict[str, Any]], stream: bool = False, **kwargs: Any):
+    def create(
+        self, *, model: str, messages: List[Dict[str, Any]], stream: bool = False, **kwargs: Any
+    ):
         # Return a ChatCompletion, or a generator of ChatCompletionChunk when stream=True
         ...
 ```
@@ -206,7 +208,9 @@ Maximum 100 characters (enforced by Ruff):
 response = client.chat.completions.create(model="gpt-4o", messages=messages, max_tokens=100)
 
 # ❌ Bad - over 100 characters
-response = client.chat.completions.create(model="gpt-4o", messages=messages, max_tokens=100, temperature=0.7, top_p=0.9)
+response = client.chat.completions.create(
+    model="gpt-4o", messages=messages, max_tokens=100, temperature=0.7, top_p=0.9
+)
 # Should be split:
 response = client.chat.completions.create(
     model="gpt-4o",
@@ -230,6 +234,7 @@ def chat(
     **kwargs: Any,
 ) -> Union[str, Generator[str, None, None]]:
     pass
+
 
 # ❌ Bad - missing type hints
 def chat(self, prompt, stream=False, **kwargs):
@@ -288,12 +293,15 @@ from llm4free.browser_requests._http.compat import Session
 class MyProvider:
     pass
 
+
 # Functions/methods: snake_case
 def get_response():
     pass
 
+
 # Constants: UPPER_SNAKE_CASE
 MAX_TOKENS = 1000
+
 
 # Private: _leading_underscore
 def _internal_method():
@@ -332,7 +340,6 @@ from llm4free.llm.your_provider import YourProvider
 
 
 class TestYourProvider(unittest.TestCase):
-
     def setUp(self):
         """Setup test fixtures."""
         self.provider = YourProvider(api_key="test-key")

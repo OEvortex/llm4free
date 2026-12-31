@@ -3,7 +3,6 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent as agent
 from llm4free.llm.base import (
     BaseChat,
@@ -74,9 +73,7 @@ class Completions(BaseCompletions):
             NotImplementedError: If ``stream=True`` is requested.
         """
         if stream:
-            raise NotImplementedError(
-                "Miklium does not support streaming; use stream=False."
-            )
+            raise NotImplementedError("Miklium does not support streaming; use stream=False.")
 
         # Use format_prompt utility to format the conversation into a single string
         conversation_prompt = format_prompt(messages, add_special_tokens=True, include_system=True)

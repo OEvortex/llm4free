@@ -56,7 +56,7 @@ custom_manager = AwesomePrompts(
     repo_url="https://custom-repo.com/prompts.json",
     local_path="/custom/path/prompts.json",
     auto_update=False,
-    cache_size=256
+    cache_size=256,
 )
 ```
 
@@ -110,7 +110,7 @@ print(first_prompt)
 # Add a new custom prompt
 success = prompt_manager.add_prompt(
     "Custom Developer",
-    "I want you to act as a custom software developer specialized in Python and AI applications."
+    "I want you to act as a custom software developer specialized in Python and AI applications.",
 )
 
 if success:
@@ -146,7 +146,7 @@ advanced_manager = AwesomePrompts(
     auto_update=True,
     cache_size=512,
     timeout=30,
-    max_workers=8
+    max_workers=8,
 )
 
 # Force update from repository
@@ -170,7 +170,10 @@ tech_writer_prompt = prompt_manager.get_act("Tech Writer")
 response = client.chat.completions.create(
     model="ChatGPT/GPT-6-free",
     messages=[
-        {"role": "user", "content": f"{tech_writer_prompt}\n\nPlease write documentation for a new AI API."}
+        {
+            "role": "user",
+            "content": f"{tech_writer_prompt}\n\nPlease write documentation for a new AI API.",
+        }
     ],
 )
 print(response.choices[0].message.content)
@@ -182,7 +185,7 @@ The upstream catalog (`prompt.json`) currently contains **266 named prompts**. T
 
 ```python
 prompt_manager.get_act("UX/UI Developer")  # stable: use names
-prompt_manager.get_act(30)                  # index may point to a different prompt after an update
+prompt_manager.get_act(30)  # index may point to a different prompt after an update
 ```
 
 | Theme | Example prompts |
@@ -216,10 +219,13 @@ prompt_manager = AwesomePrompts(cache_size=256)
 
 # Thread-safe operations
 import threading
+
+
 def safe_access():
     with threading.Lock():
         prompt = prompt_manager.get_act("Tech Writer")
         print(prompt)
+
 
 # Efficient updates with minimal network calls
 prompt_manager.update_prompts_from_online()
@@ -231,7 +237,7 @@ prompt_manager.update_prompts_from_online()
 # Use a custom prompts repository
 custom_manager = AwesomePrompts(
     repo_url="https://your-company.com/custom-prompts.json",
-    local_path="/company/prompts/custom.json"
+    local_path="/company/prompts/custom.json",
 )
 
 # Update from custom source
@@ -252,8 +258,7 @@ except Exception as e:
 
 # Input validation when adding prompts
 success = prompt_manager.add_prompt(
-    "Valid Prompt Name",
-    "This is a valid prompt text that meets all requirements."
+    "Valid Prompt Name", "This is a valid prompt text that meets all requirements."
 )
 ```
 
@@ -283,6 +288,7 @@ from llm4free.prompt_manager import AwesomePrompts
 prompt_manager = AwesomePrompts()
 client = Client()
 
+
 # Use prompts with different providers
 def ask_with_prompt(client, prompt_name, question):
     """Ask a question using a specific prompt persona."""
@@ -295,6 +301,7 @@ def ask_with_prompt(client, prompt_name, question):
         )
         return response.choices[0].message.content
     return None
+
 
 # Example usage
 response = ask_with_prompt(client, "Tech Writer", "Explain quantum computing")
@@ -310,6 +317,7 @@ from llm4free.prompt_manager import AwesomePrompts
 app = FastAPI()
 prompt_manager = AwesomePrompts()
 
+
 @app.get("/prompts/{prompt_name}")
 async def get_prompt(prompt_name: str):
     """Get a specific prompt by name."""
@@ -317,6 +325,7 @@ async def get_prompt(prompt_name: str):
     if prompt is None:
         raise HTTPException(status_code=404, detail="Prompt not found")
     return {"prompt_name": prompt_name, "prompt_text": prompt}
+
 
 @app.get("/prompts/")
 async def list_prompts(search: str = None, limit: int = 50):
@@ -331,13 +340,15 @@ async def list_prompts(search: str = None, limit: int = 50):
 import click
 from llm4free.prompt_manager import AwesomePrompts
 
+
 @click.group()
 def cli():
     """Awesome Prompts CLI"""
     pass
 
+
 @cli.command()
-@click.argument('prompt_name')
+@click.argument("prompt_name")
 def get(prompt_name):
     """Get a specific prompt"""
     prompt_manager = AwesomePrompts()
@@ -347,15 +358,17 @@ def get(prompt_name):
     else:
         click.echo(f"Prompt '{prompt_name}' not found", err=True)
 
+
 @cli.command()
-@click.option('--search', '-s', help='Search term')
-@click.option('--limit', '-l', default=20, help='Limit results')
+@click.option("--search", "-s", help="Search term")
+@click.option("--limit", "-l", default=20, help="Limit results")
 def list(search, limit):
     """List available prompts"""
     prompt_manager = AwesomePrompts()
     prompt_manager.show_acts(search=search, limit=limit)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     cli()
 ```
 
@@ -365,10 +378,12 @@ if __name__ == '__main__':
 import pytest
 from llm4free.prompt_manager import AwesomePrompts
 
+
 @pytest.fixture
 def prompt_manager():
     """Fixture for prompt manager"""
     return AwesomePrompts(auto_update=False)
+
 
 def test_get_existing_prompt(prompt_manager):
     """Test getting an existing prompt"""
@@ -377,25 +392,27 @@ def test_get_existing_prompt(prompt_manager):
     assert isinstance(prompt, str)
     assert len(prompt) > 0
 
+
 def test_get_nonexistent_prompt(prompt_manager):
     """Test getting a non-existent prompt"""
     prompt = prompt_manager.get_act("NonExistentPrompt")
     assert prompt is None
+
 
 def test_add_and_delete_prompt(prompt_manager):
     """Test adding and deleting a prompt"""
     # Add a test prompt
     success = prompt_manager.add_prompt("TestPrompt", "Test prompt content")
     assert success is True
-    
+
     # Verify it exists
     prompt = prompt_manager.get_act("TestPrompt")
     assert prompt == "Test prompt content"
-    
+
     # Delete it
     success = prompt_manager.delete_prompt("TestPrompt")
     assert success is True
-    
+
     # Verify it's gone
     prompt = prompt_manager.get_act("TestPrompt")
     assert prompt is None
@@ -407,29 +424,28 @@ def test_add_and_delete_prompt(prompt_manager):
 import asyncio
 from llm4free.prompt_manager import AwesomePrompts
 
+
 async def process_prompts_async():
     """Example of using prompts in async context"""
     prompt_manager = AwesomePrompts()
-    
+
     # Get multiple prompts
     prompts = []
     for name in ["UX/UI Developer", "Tech Writer", "Linux Terminal"]:
         prompt = prompt_manager.get_act(name)
         if prompt:
             prompts.append((name, prompt))
-    
+
     # Process them asynchronously
     async def process_prompt_pair(name, prompt):
         # Simulate async processing
         await asyncio.sleep(0.1)
         return f"Processed {name}: {len(prompt)} chars"
-    
-    results = await asyncio.gather(*[
-        process_prompt_pair(name, prompt) 
-        for name, prompt in prompts
-    ])
-    
+
+    results = await asyncio.gather(*[process_prompt_pair(name, prompt) for name, prompt in prompts])
+
     return results
+
 
 # Run the async function
 results = asyncio.run(process_prompts_async())
@@ -457,7 +473,7 @@ production_manager = AwesomePrompts(
     auto_update=True,
     cache_size=512,
     timeout=30,
-    max_workers=8
+    max_workers=8,
 )
 
 # Development configuration
@@ -466,7 +482,7 @@ development_manager = AwesomePrompts(
     local_path="./dev-prompts.json",
     auto_update=False,
     cache_size=128,
-    timeout=10
+    timeout=10,
 )
 
 # Testing configuration
@@ -474,7 +490,7 @@ test_manager = AwesomePrompts(
     repo_url="https://test-repo.com/prompts.json",
     local_path="./test-prompts.json",
     auto_update=False,
-    cache_size=64
+    cache_size=64,
 )
 ```
 

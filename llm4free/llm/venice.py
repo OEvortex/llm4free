@@ -7,8 +7,12 @@ import uuid
 from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests.cdp import CDPSession
-
-from llm4free.llm.base import BaseChat, BrowserStreamCompletions, OpenAICompatibleProvider, SimpleModelList
+from llm4free.llm.base import (
+    BaseChat,
+    BrowserStreamCompletions,
+    OpenAICompatibleProvider,
+    SimpleModelList,
+)
 from llm4free.llm.utils import (
     wait_for_page,
 )
@@ -44,8 +48,6 @@ _ERROR_PREFIX = "VENICE_ERR:"
 _DONE_MARKER = "VENICE_DONE"
 
 
-
-
 # Persistent session
 _venice_session = None
 _venice_session_lock = threading.Lock()
@@ -76,7 +78,7 @@ def _build_venice_script(messages: List[Dict[str, Any]]) -> str:
                     "type": "message",
                 }
             )
-    
+
     payload = {
         "clientTools": [
             {
@@ -87,7 +89,7 @@ def _build_venice_script(messages: List[Dict[str, Any]]) -> str:
         ],
         "input": {"messages": venice_messages},
     }
-    
+
     script = f"""
 (async () => {{
   const log = (m) => console.log(m);
@@ -112,7 +114,7 @@ def _build_venice_script(messages: List[Dict[str, Any]]) -> str:
       if (attData.tokens && attData.tokens.length > 0) token = attData.tokens[0].token;
       else if (attData.token) token = attData.token;
     }}
-    
+
     const headers = {{
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
@@ -123,19 +125,19 @@ def _build_venice_script(messages: List[Dict[str, Any]]) -> str:
       'Referer': '{VENICE_BASE_URL}'
     }};
     if (token) headers['x-venice-client-attestation'] = token;
-    
+
     const resp = await fetch('{CHAT_ENDPOINT}', {{
       method: 'POST',
       credentials: 'include',
       headers: headers,
       body: JSON.stringify({json.dumps(payload)})
     }});
-    
+
     if (!resp.ok) {{
       log('{_ERROR_PREFIX}' + resp.status + ' ' + (await resp.text()).slice(0, 300));
       return;
     }}
-    
+
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -166,7 +168,10 @@ async def _wait_for_challenge(session: CDPSession, attempts: int = 15) -> None:
             title = await session.get_title()
         except Exception:
             title = ""
-        if "just a moment" not in (title or "").lower() and "cloudflare" not in (title or "").lower():
+        if (
+            "just a moment" not in (title or "").lower()
+            and "cloudflare" not in (title or "").lower()
+        ):
             return
         try:
             await session.bypass_turnstile()
@@ -195,7 +200,7 @@ async def _ensure_session() -> CDPSession:
                 pass
             _venice_session = None
             _venice_initialized = False
-    
+
     with _venice_session_lock:
         if _venice_session is not None and _venice_initialized:
             try:
@@ -208,7 +213,7 @@ async def _ensure_session() -> CDPSession:
                     pass
                 _venice_session = None
                 _venice_initialized = False
-        
+
         session = CDPSession(headless=True)
         await session.start()
         await session.navigate(CHAT_PAGE_URL)
@@ -237,9 +242,7 @@ async def _run_browser(
             try:
                 chunk = await session.evaluate_js(_CONSOLE_POLL_JS)
             except Exception:
-                await wait_for_page(
-                    session, "document.readyState === 'complete'", timeout=0.5
-                )
+                await wait_for_page(session, "document.readyState === 'complete'", timeout=0.5)
                 continue
             if isinstance(chunk, str) and chunk:
                 for line in chunk.split("\n"):
@@ -284,7 +287,9 @@ async def _run_browser(
                             content = out["content"]
                         elif isinstance(out.get("text"), str):
                             content = out["text"]
-                        elif isinstance(out.get("message"), dict) and isinstance(out["message"].get("content"), str):
+                        elif isinstance(out.get("message"), dict) and isinstance(
+                            out["message"].get("content"), str
+                        ):
                             content = out["message"]["content"]
                     elif isinstance(data.get("choices"), list) and data["choices"]:
                         choice = data["choices"][0]
@@ -293,13 +298,17 @@ async def _run_browser(
                                 content = choice["delta"]["content"]
                             elif isinstance(choice["delta"].get("text"), str):
                                 content = choice["delta"]["text"]
-                        elif isinstance(choice.get("message"), dict) and isinstance(choice["message"].get("content"), str):
+                        elif isinstance(choice.get("message"), dict) and isinstance(
+                            choice["message"].get("content"), str
+                        ):
                             content = choice["message"]["content"]
                     elif isinstance(data.get("text"), str):
                         content = data["text"]
-                    elif isinstance(data.get("message"), dict) and isinstance(data["message"].get("content"), str):
+                    elif isinstance(data.get("message"), dict) and isinstance(
+                        data["message"].get("content"), str
+                    ):
                         content = data["message"]["content"]
-                    
+
                     if content:
                         if content.startswith(current):
                             delta = content[len(current) :]
@@ -331,7 +340,9 @@ async def _run_browser(
             _venice_initialized = False
 
 
-def _stream_conversation(messages: List[Dict[str, Any]], timeout: int = 180) -> Generator[str, None, None]:
+def _stream_conversation(
+    messages: List[Dict[str, Any]], timeout: int = 180
+) -> Generator[str, None, None]:
     output: "queue.Queue" = queue.Queue()
 
     def worker() -> None:
@@ -395,6 +406,7 @@ class Venice(OpenAICompatibleProvider):
         try:
             if api_key:
                 from llm4free.browser_requests._http.compat import Session
+
                 temp_session = Session()
                 headers = {
                     "Content-Type": "application/json",
@@ -408,7 +420,9 @@ class Venice(OpenAICompatibleProvider):
                 if response.status_code == 200:
                     data = response.json()
                     if isinstance(data, dict) and isinstance(data.get("data"), list):
-                        models = [m["id"] for m in data["data"] if isinstance(m, dict) and "id" in m]
+                        models = [
+                            m["id"] for m in data["data"] if isinstance(m, dict) and "id" in m
+                        ]
                         if models:
                             cls.AVAILABLE_MODELS = models
                             return models
@@ -428,6 +442,7 @@ class Venice(OpenAICompatibleProvider):
     @property
     def models(self) -> SimpleModelList:
         return SimpleModelList(list(type(self).AVAILABLE_MODELS))
+
 
 if __name__ == "__main__":
     client = Venice()

@@ -1,10 +1,11 @@
 """YouTube search suggestions and autocomplete."""
 
 import json
-from llm4free import LitAgent
 from typing import List
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+
+from llm4free import LitAgent
 
 try:
     from llm4free.litagent.agent import LitAgent

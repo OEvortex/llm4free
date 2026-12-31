@@ -166,6 +166,7 @@ Every TTS provider is synchronous (`create_speech`, `stream_audio`, `tts`). Run 
 import asyncio
 from llm4free.TTS import ElevenlabsTTS
 
+
 async def speak(text: str) -> str:
     return await asyncio.to_thread(ElevenlabsTTS().create_speech, input_text=text)
 ```

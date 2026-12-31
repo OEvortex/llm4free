@@ -13,8 +13,8 @@ never for ordinary API calls.
 
 from __future__ import annotations
 
-from .async_client import AsyncClient, AsyncResponse
 from . import compat
+from .async_client import AsyncClient, AsyncResponse
 from .auth import AuthBase, BasicAuth, BearerAuth, DigestAuth, resolve_auth
 from .client import (
     Client,

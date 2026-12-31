@@ -61,12 +61,12 @@ html_content = """
 scout = Scout(html_content)
 
 # Find a single element (returns a Tag or None)
-title = scout.find('h1')
-links = scout.find_all('a')
+title = scout.find("h1")
+links = scout.find_all("a")
 
 # Extract text and attributes
-print(title.get_text())                       # Output: Hello, Scout!
-print([a.get('href') for a in links])         # Output: ['https://example.com']
+print(title.get_text())  # Output: Hello, Scout!
+print([a.get("href") for a in links])  # Output: ['https://example.com']
 ```
 
 > [!WARNING]
@@ -94,17 +94,17 @@ Scout includes a CSS selector engine that supports common selector types:
 
 ```python
 # Tag, class, and ID selectors
-paragraphs = scout.select('p')
-cards = scout.select('div.card')
-header = scout.select_one('#header')
+paragraphs = scout.select("p")
+cards = scout.select("div.card")
+header = scout.select_one("#header")
 
 # Attribute selectors
-links = scout.select('a[href]')
+links = scout.select("a[href]")
 external = scout.select('a[rel="nofollow"]')
 
 # Descendant and child combinators
-nested = scout.select('div p')
-direct = scout.select('ul > li')
+nested = scout.select("div p")
+direct = scout.select("ul > li")
 
 # Combined selectors
 complex = scout.select('div.container > p.text[lang="en"]')
@@ -126,9 +126,9 @@ Scout supports multiple HTML/XML parsers, selectable via the `features` argument
 | `lxml-xml` | XML parser | XML document parsing |
 
 ```python
-scout = Scout(html_content, features='lxml')      # For speed
+scout = Scout(html_content, features="lxml")  # For speed
 # html5lib requires: pip install html5lib
-scout = Scout(html_content, features='html5lib')  # For compliance
+scout = Scout(html_content, features="html5lib")  # For compliance
 ```
 
 ---
@@ -186,16 +186,16 @@ scout = Scout(html_content, features='html5lib')  # For compliance
 from llm4free.scout import Scout
 
 scout = Scout(html_content)
-paragraphs = scout.find_all('p')
+paragraphs = scout.find_all("p")
 
 # Extract all text from the results
-all_text = paragraphs.texts(separator='\n')
+all_text = paragraphs.texts(separator="\n")
 
 # Extract a specific attribute from each result
-hrefs = paragraphs.attrs('href')
+hrefs = paragraphs.attrs("href")
 
 # Filter with a predicate
-important = paragraphs.filter(lambda p: 'important' in p.get('class', []))
+important = paragraphs.filter(lambda p: "important" in p.get("class", []))
 
 # Transform results
 word_counts = paragraphs.map(lambda p: len(p.get_text().split()))
@@ -218,14 +218,14 @@ analysis = paragraphs.analyze_text()
 
 ```python
 metadata = scout.extract_metadata()
-print(metadata['title'])
-print(metadata['description'])
-print(metadata['og_metadata'])
-print(metadata['twitter_metadata'])
+print(metadata["title"])
+print(metadata["description"])
+print(metadata["og_metadata"])
+print(metadata["twitter_metadata"])
 
-links = scout.extract_links(base_url='https://example.com')
+links = scout.extract_links(base_url="https://example.com")
 for link in links:
-    print(link['href'], link['text'])
+    print(link["href"], link["text"])
 ```
 
 ---
@@ -238,13 +238,13 @@ for link in links:
 from llm4free.scout import ScoutCrawler
 
 # Crawl with defaults (max_pages=50)
-crawler = ScoutCrawler('https://example.com')
+crawler = ScoutCrawler("https://example.com")
 
 # Or customize
 crawler = ScoutCrawler(
-    'https://example.com',
+    "https://example.com",
     max_pages=100,
-    tags_to_remove=['script', 'style', 'nav'],
+    tags_to_remove=["script", "style", "nav"],
 )
 
 for page in crawler.crawl():
@@ -297,15 +297,15 @@ from llm4free.scout import Scout
 soup = Scout(html)
 
 # BeautifulSoup-compatible find methods
-soup.find('div', attrs={'class': 'content'})
-soup.find_all('p', limit=10)
+soup.find("div", attrs={"class": "content"})
+soup.find_all("p", limit=10)
 
 # Text extraction
-soup.get_text(separator='\n', strip=True)
+soup.get_text(separator="\n", strip=True)
 
 # Tree traversal
-tag.find_parent('div')
-tag.find_next_sibling('p')
+tag.find_parent("div")
+tag.find_next_sibling("p")
 
 # Serialization
 soup.to_json(indent=2)

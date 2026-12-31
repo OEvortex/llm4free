@@ -26,7 +26,6 @@ import uuid
 from typing import Any, Dict, Generator, Iterable, List, Optional
 
 from llm4free.browser_requests.cdp import CDPSession
-
 from llm4free.llm.base import (
     BaseChat,
     BrowserStreamCompletions,
@@ -206,9 +205,7 @@ async def _run_browser(
             try:
                 chunk = await session.evaluate_js(_CONSOLE_POLL_JS)
             except Exception:
-                await wait_for_page(
-                    session, "document.readyState === 'complete'", timeout=0.5
-                )
+                await wait_for_page(session, "document.readyState === 'complete'", timeout=0.5)
                 continue
             if isinstance(chunk, str) and chunk:
                 for line in chunk.split("\n"):
@@ -298,9 +295,7 @@ class Completions(BrowserStreamCompletions):
         self._client._active_model = model
         return super().create(model=model, messages=messages, **kwargs)
 
-    def _stream_conversation(
-        self, messages: List[Dict[str, Any]], timeout: int
-    ) -> Iterable[str]:
+    def _stream_conversation(self, messages: List[Dict[str, Any]], timeout: int) -> Iterable[str]:
         return _stream_conversation(
             messages, getattr(self._client, "_active_model", None) or DEFAULT_MODEL, timeout
         )

@@ -6,11 +6,11 @@ from io import BytesIO
 from typing import Any, Optional, cast
 from urllib.parse import urlencode
 
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 
 from . import utils
@@ -76,12 +76,18 @@ class MurfAITTS(BaseTTSProvider):
         try:
             self.session.headers.update(self.headers)
         except Exception:
-            self.session.headers = {**(dict(getattr(self.session, 'headers', {}) or {})), **self.headers}
+            self.session.headers = {
+                **(dict(getattr(self.session, "headers", {}) or {})),
+                **self.headers,
+            }
         if proxies:
             try:
                 self.session.proxies.update(cast(Any, proxies))
             except Exception:
-                self.session.proxies = {**(dict(getattr(self.session, 'proxies', {}) or {})), **dict(proxies)}
+                self.session.proxies = {
+                    **(dict(getattr(self.session, "proxies", {}) or {})),
+                    **dict(proxies),
+                }
         self.timeout = timeout
 
     def tts(self, text: str, voice: Optional[str] = None, verbose: bool = False, **kwargs) -> str:

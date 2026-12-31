@@ -135,8 +135,8 @@ metadata = video.metadata
 print(metadata["title"], metadata["views"], metadata["duration"], metadata["upload_date"])
 print(video.is_live, video.is_short, video.hashtags)
 
-related = video.get_related_videos(5)      # video IDs
-chapters = video.get_chapters()            # [{title, start_time, start_seconds}, ...] or None
+related = video.get_related_videos(5)  # video IDs
+chapters = video.get_chapters()  # [{title, start_time, start_seconds}, ...] or None
 
 for comment in video.stream_comments(limit=10):
     print(comment["author"], comment["text"])

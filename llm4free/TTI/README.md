@@ -81,7 +81,7 @@ response = client.images.create(
     model="turbo",
     prompt="A paper-cut landscape",
     image_format="jpeg",
-    convert_format=True,   # requires Pillow
+    convert_format=True,  # requires Pillow
     response_format="b64_json",
 )
 ```
@@ -93,9 +93,7 @@ import base64
 from llm4free.TTI import PollinationsAI
 
 client = PollinationsAI()
-response = client.images.create(
-    model="flux", prompt="A red panda", response_format="b64_json"
-)
+response = client.images.create(model="flux", prompt="A red panda", response_format="b64_json")
 with open("red_panda.png", "wb") as f:
     f.write(base64.b64decode(response.data[0].b64_json))
 ```

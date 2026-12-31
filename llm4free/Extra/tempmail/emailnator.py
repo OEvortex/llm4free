@@ -8,7 +8,6 @@ from time import sleep
 from typing import Dict, List
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent
 
 from .base import TempMailProvider

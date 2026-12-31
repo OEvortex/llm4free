@@ -18,7 +18,6 @@ HeadlessChrome UA plus ``--disable-blink-features=AutomationControlled``).
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import asyncio
 import atexit
@@ -34,8 +33,9 @@ import urllib.request
 import weakref
 from typing import Dict, Optional, Tuple
 
-from .proxy_auth import parse_proxy, resolve_proxy_str
+from litprinter import ic
 
+from .proxy_auth import parse_proxy, resolve_proxy_str
 
 
 # --------------------------------------------------------------------------- #
@@ -97,17 +97,14 @@ def find_chrome_binary() -> str:
                 if os.path.exists(candidate):
                     return candidate
     raise RuntimeError(
-        "Chrome/Chromium not found for stealth mode. "
-        "Install Chrome or set LLM4FREE_CHROME_PATH."
+        "Chrome/Chromium not found for stealth mode. Install Chrome or set LLM4FREE_CHROME_PATH."
     )
 
 
 def cdp_alive(host: str, port: int, timeout: float = 1.0) -> bool:
     """Check whether a CDP endpoint already answers on ``host:port``."""
     try:
-        with urllib.request.urlopen(
-            f"http://{host}:{port}/json/version", timeout=timeout
-        ) as resp:
+        with urllib.request.urlopen(f"http://{host}:{port}/json/version", timeout=timeout) as resp:
             return resp.status == 200
     except Exception:
         return False
@@ -222,13 +219,21 @@ def launch_lightpanda(
     if not exe:
         return None
     cmdline = [
-        exe, "serve", "--host", host, "--port", str(port), "--log-level", "error",
+        exe,
+        "serve",
+        "--host",
+        host,
+        "--port",
+        str(port),
+        "--log-level",
+        "error",
         # SSRF guard (matches lightpanda's own recommended practice);
         # disable with LLM4FREE_ALLOW_LOCAL_NETS=1 for scraping localhost.
         "--block-private-networks",
         # Pull sub-resources for richer JS-driven pages (iframes needed by
         # Turnstile-style widgets); enable images too unless told otherwise.
-        "--load-resources", "iframe",
+        "--load-resources",
+        "iframe",
     ]
     if os.environ.get("LLM4FREE_ALLOW_LOCAL_NETS"):
         cmdline.remove("--block-private-networks")
@@ -357,20 +362,19 @@ async def acquire(
                         )
                     proc = await asyncio.to_thread(launch_lightpanda, port, host)
                     if proc is None:
-                        raise RuntimeError(
-                            f"lightpanda failed to start on {host}:{port}"
-                        )
-                    _POOL[(host, port)] = _Lease(
-                        proc=proc, profile=None, engine="lightpanda"
-                    )
+                        raise RuntimeError(f"lightpanda failed to start on {host}:{port}")
+                    _POOL[(host, port)] = _Lease(proc=proc, profile=None, engine="lightpanda")
                 elif engine == "chrome":
                     proc, profile_dir = await asyncio.to_thread(
                         launch_stealth_chrome, port, host, user_data_dir, headless, proxy
                     )
                     if proc is not None:
                         _POOL[(host, port)] = _Lease(
-                            proc=proc, profile=profile_dir, engine="chrome",
-                            user_data_dir=user_data_dir, proxy=proxy,
+                            proc=proc,
+                            profile=profile_dir,
+                            engine="chrome",
+                            user_data_dir=user_data_dir,
+                            proxy=proxy,
                         )
                 else:
                     raise ValueError(f"unknown engine: {engine}")
@@ -389,9 +393,7 @@ async def acquire(
                         )
                     proc = await asyncio.to_thread(launch_lightpanda, port, host)
                     if proc is None:
-                        raise RuntimeError(
-                            f"lightpanda failed to start on {host}:{port}"
-                        )
+                        raise RuntimeError(f"lightpanda failed to start on {host}:{port}")
                     key = (host, port)
                     _POOL[key] = _Lease(proc=proc, profile=None, engine="lightpanda")
                 elif engine == "chrome":
@@ -401,8 +403,11 @@ async def acquire(
                     if proc is not None:
                         key = (host, port)
                         _POOL[key] = _Lease(
-                            proc=proc, profile=profile_dir, engine="chrome",
-                            user_data_dir=user_data_dir, proxy=proxy,
+                            proc=proc,
+                            profile=profile_dir,
+                            engine="chrome",
+                            user_data_dir=user_data_dir,
+                            proxy=proxy,
                         )
                     else:
                         key = None  # external already running on that port
@@ -466,12 +471,14 @@ def shutdown_all() -> None:
 atexit.register(shutdown_all)
 
 
-async def ensure_running(engine: str, host: Optional[str] = None,
-                         port: Optional[int] = None, headless: bool = True,
-                         user_data_dir: Optional[str] = None,
-                         proxy: Optional[str] = None) -> Tuple[str, int]:
+async def ensure_running(
+    engine: str,
+    host: Optional[str] = None,
+    port: Optional[int] = None,
+    headless: bool = True,
+    user_data_dir: Optional[str] = None,
+    proxy: Optional[str] = None,
+) -> Tuple[str, int]:
     """Simpler acquire that ignores the refcount bookkeeping bool."""
-    h, p, _ = await acquire(
-        engine, host or "127.0.0.1", port, headless, user_data_dir, proxy=proxy
-    )
+    h, p, _ = await acquire(engine, host or "127.0.0.1", port, headless, user_data_dir, proxy=proxy)
     return h, p

@@ -16,8 +16,7 @@ from typing import Optional
 # Realistic (HeadlessChrome-free) user agent template whose major version is
 # filled in from the actual browser found on the machine.
 CHROME_UA_FORMAT = (
-    "Mozilla/5.0 ({platform}) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/{major}.0.0.0 {suffix}"
+    "Mozilla/5.0 ({platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 {suffix}"
 )
 
 # Stealth init script: evaluated on every new document *before* page scripts.
@@ -92,9 +91,7 @@ def masked_chrome_user_agent(
         probe = os.environ.get("LLM4FREE_CHROME_MAJOR")
         if probe and probe.isdigit():
             major = int(probe)
-    return CHROME_UA_FORMAT.format(
-        platform=platform, major=major, suffix=suffix
-    )
+    return CHROME_UA_FORMAT.format(platform=platform, major=major, suffix=suffix)
 
 
 def no_headless_token(ua: str) -> bool:

@@ -9,14 +9,14 @@ Documentation: https://serpbase.dev
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import os
 from typing import Any
 
+from litprinter import ic
+
 from ..base import BaseSearchEngine
 from ..results import TextResult
-
 
 API_URL = "https://api.serpbase.dev/google/search"
 

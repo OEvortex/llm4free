@@ -1,10 +1,9 @@
 from typing import Any, Dict, Generator, List, Optional, Union
 
-from llm4free.browser_requests._http import compat as requests
-from llm4free.browser_requests._http.exceptions import RequestException
-
 from llm4free import exceptions
 from llm4free.AIbase import AISearch, SearchResponse
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import RequestException
 from llm4free.litagent import LitAgent
 from llm4free.sanitize import sanitize_stream
 
@@ -124,7 +123,7 @@ class Monica(AISearch):
                     json=payload,
                     stream=True,
                     timeout=self.timeout,
-                    proxies=self.proxies
+                    proxies=self.proxies,
                 )
                 if not response.ok:
                     raise exceptions.APIConnectionError(
@@ -163,7 +162,7 @@ class Monica(AISearch):
                     json=payload,
                     stream=False,
                     timeout=self.timeout,
-                    proxies=self.proxies
+                    proxies=self.proxies,
                 )
                 if not response.ok:
                     raise exceptions.APIConnectionError(

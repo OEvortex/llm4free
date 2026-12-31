@@ -18,9 +18,9 @@ from .netconfig import best_mount, env_proxy_for, netrc_auth, no_proxy_match
 from .transport import get_sync_transport
 from .transport.base import (
     DEFAULT_MAX_REDIRECTS,
+    REDIRECT_STATUSES,
     CertType,
     ProxyInfo,
-    REDIRECT_STATUSES,
     RequestSpec,
     SyncTransport,
     Timeout,
@@ -199,9 +199,7 @@ class Client:
             self.event_hooks.setdefault(kind, [])
             self.event_hooks[kind].extend(callbacks)
         self._backend = backend
-        self._transport = transport or get_sync_transport(
-            impersonate, backend=backend, http2=http2
-        )
+        self._transport = transport or get_sync_transport(impersonate, backend=backend, http2=http2)
         self._transport_cache: dict[str | None, SyncTransport] = {impersonate: self._transport}
 
     def mount(self, prefix: str, value: str) -> None:
@@ -269,8 +267,15 @@ class Client:
 
         def _spec_for(hdrs: Headers) -> RequestSpec:
             return make_request_spec(
-                method, url, params=params, headers=hdrs, cookies=jar,
-                json=json, data=data, files=files, base_url=self.base_url,
+                method,
+                url,
+                params=params,
+                headers=hdrs,
+                cookies=jar,
+                json=json,
+                data=data,
+                files=files,
+                base_url=self.base_url,
             )
 
         # non-challenge auth (Basic/Bearer/callable) is applied up front.
@@ -281,9 +286,14 @@ class Client:
         self._fire("request", spec)
 
         resp = self._send_with_redirects(
-            spec, timeout=tmo, verify=vfy, cert=crtc,
-            allow_redirects=allow_redirects, stream=stream,
-            transport=transport, proxy=proxy,
+            spec,
+            timeout=tmo,
+            verify=vfy,
+            cert=crtc,
+            allow_redirects=allow_redirects,
+            stream=stream,
+            transport=transport,
+            proxy=proxy,
         )
 
         # digest-style challenge/response: retry once with the computed header.
@@ -296,9 +306,14 @@ class Client:
                 spec = _spec_for(authed)
                 self._fire("request", spec)
                 resp = self._send_with_redirects(
-                    spec, timeout=tmo, verify=vfy, cert=crtc,
-                    allow_redirects=allow_redirects, stream=stream,
-                    transport=transport, proxy=proxy,
+                    spec,
+                    timeout=tmo,
+                    verify=vfy,
+                    cert=crtc,
+                    allow_redirects=allow_redirects,
+                    stream=stream,
+                    transport=transport,
+                    proxy=proxy,
                 )
 
         self._fire("response", resp)
@@ -309,8 +324,14 @@ class Client:
             callback(arg)
 
     def _send_with_redirects(
-        self, spec: RequestSpec, *, timeout: Timeout, verify: VerifyType,
-        cert: CertType, allow_redirects: bool, stream: bool,
+        self,
+        spec: RequestSpec,
+        *,
+        timeout: Timeout,
+        verify: VerifyType,
+        cert: CertType,
+        allow_redirects: bool,
+        stream: bool,
         transport: SyncTransport | None = None,
         proxy: ProxyInfo | None = None,
     ) -> Response:
@@ -412,7 +433,13 @@ def _follow_redirect(spec: RequestSpec, next_url: str, status: int) -> RequestSp
         body = None
         headers = headers.merged({"Content-Length": "0"})
         # strip content-type/body headers
-        headers = Headers([(k, v) for k, v in headers.items() if k.lower() not in ("content-type", "content-length")])
+        headers = Headers(
+            [
+                (k, v)
+                for k, v in headers.items()
+                if k.lower() not in ("content-type", "content-length")
+            ]
+        )
 
     # Rebuild spec for the new URL (cookie header recomputed by caller side).
     p_url = next_url

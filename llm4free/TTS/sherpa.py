@@ -8,10 +8,10 @@ import string
 import tempfile
 from typing import Any, Optional
 
-from llm4free.browser_requests._http import compat as cf_requests
 from litprinter import ic
 
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as cf_requests
 from llm4free.litagent import LitAgent
 
 try:
@@ -123,7 +123,9 @@ class SherpaTTS(BaseTTSProvider):
         self.timeout = timeout
         self.proxy = proxy
         self.default_language = "Voice Cloning (声音克隆)"
-        self.default_model_choice = "csukuangfj2/sherpa-onnx-pocket-tts-int8-2026-01-26|voice cloning"
+        self.default_model_choice = (
+            "csukuangfj2/sherpa-onnx-pocket-tts-int8-2026-01-26|voice cloning"
+        )
 
     def _generate_session_hash(self) -> str:
         return "".join(random.choices(string.ascii_lowercase + string.digits, k=11))
@@ -234,7 +236,9 @@ class SherpaTTS(BaseTTSProvider):
                                     if output_data:
                                         audio_info = output_data[0]
                                         if isinstance(audio_info, dict):
-                                            audio_url = audio_info.get("url") or audio_info.get("path")
+                                            audio_url = audio_info.get("url") or audio_info.get(
+                                                "path"
+                                            )
                                     break
                                 else:
                                     raise exceptions.FailedToGenerateResponseError(

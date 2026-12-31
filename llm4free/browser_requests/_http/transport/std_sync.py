@@ -19,10 +19,11 @@ import threading
 import zlib
 from typing import Any, Iterator
 
-from ..exceptions import ConnectError, HTTPError, ReadError, TimeoutError as HTTPTimeout
+from ..exceptions import ConnectError, HTTPError, ReadError
+from ..exceptions import TimeoutError as HTTPTimeout
 from ..models import Cookies, Headers, Response
-from .base import CertType, ProxyInfo, RequestSpec, Timeout, VerifyType, build_ssl_context
 from . import proxy as proxy_mod
+from .base import CertType, ProxyInfo, RequestSpec, Timeout, VerifyType, build_ssl_context
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
@@ -106,8 +107,15 @@ class SyncStdTransport:
                 _safe_close(drop[0])
             self._pool[key] = (sock, reader)
 
-    def _connect(self, request: RequestSpec, *, timeout: Timeout, verify: VerifyType,
-                 cert: CertType, proxy: ProxyInfo | None) -> tuple[socket.socket, Any, bool]:
+    def _connect(
+        self,
+        request: RequestSpec,
+        *,
+        timeout: Timeout,
+        verify: VerifyType,
+        cert: CertType,
+        proxy: ProxyInfo | None,
+    ) -> tuple[socket.socket, Any, bool]:
         """Return ``(sock, reader, absolute_form)`` for a brand-new connection."""
         raw_sock, absolute_form = proxy_mod.open_socket(
             request.host, request.port, request.is_https, proxy, timeout
@@ -149,14 +157,20 @@ class SyncStdTransport:
         stream: bool,
     ) -> Response:
         key = (
-            request.scheme, request.host, request.port, request.is_https,
-            _proxy_key(proxy), _tls_key(verify, cert),
+            request.scheme,
+            request.host,
+            request.port,
+            request.is_https,
+            _proxy_key(proxy),
+            _tls_key(verify, cert),
         )
 
         # 1. Acquire a socket: reuse a pooled one, and on a dead-idle reuse
         #    (failed before the request hit the wire) fall back to a fresh one.
         pooled = self._take(key)
-        absolute_form = proxy is not None and not request.is_https and proxy.scheme in ("http", "https")
+        absolute_form = (
+            proxy is not None and not request.is_https and proxy.scheme in ("http", "https")
+        )
         if pooled is not None:
             sock, reader = pooled
             try:
@@ -326,7 +340,9 @@ def _read_exactly(reader, n: int) -> bytes:  # type: ignore[no-untyped-def]
     return bytes(buf)
 
 
-def _iter_stream(sock, reader, chunked: bool, cl, encoding: str, close: bool = True) -> Iterator[bytes]:  # type: ignore[no-untyped-def]
+def _iter_stream(
+    sock, reader, chunked: bool, cl, encoding: str, close: bool = True
+) -> Iterator[bytes]:  # type: ignore[no-untyped-def]
     dec = _decompress_factory(encoding)
     try:
         if chunked:

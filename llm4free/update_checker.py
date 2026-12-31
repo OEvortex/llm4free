@@ -6,8 +6,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from llm4free.browser_requests._http.compat import Session
 from packaging import version
+
+from llm4free.browser_requests._http.compat import Session
 
 try:
     from rich.console import Console

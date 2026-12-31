@@ -50,13 +50,26 @@ curl -s -N -c $J -b $J -A "$UA" -H "X-CSRF-TOKEN: $CSRF" -H 'Accept: application
 
 ```python
 import sys, json, base64, hashlib, struct
-ch = json.load(open(sys.argv[1])); p = ch["parameters"]
+
+ch = json.load(open(sys.argv[1]))
+p = ch["parameters"]
 nonce, salt, c = bytes.fromhex(p["nonce"]), bytes.fromhex(p["salt"]), 0
 while True:
-    h = hashlib.pbkdf2_hmac("sha256", nonce + struct.pack(">I", c), salt, p["cost"], p["keyLength"]).hex()
+    h = hashlib.pbkdf2_hmac(
+        "sha256", nonce + struct.pack(">I", c), salt, p["cost"], p["keyLength"]
+    ).hex()
     if h.startswith(p["keyPrefix"]):
-        print(base64.b64encode(json.dumps({"challenge": {"parameters": p, "signature": ch["signature"]},
-              "solution": {"counter": c, "derivedKey": h, "time": 0}}, separators=(",", ":")).encode()).decode())
+        print(
+            base64.b64encode(
+                json.dumps(
+                    {
+                        "challenge": {"parameters": p, "signature": ch["signature"]},
+                        "solution": {"counter": c, "derivedKey": h, "time": 0},
+                    },
+                    separators=(",", ":"),
+                ).encode()
+            ).decode()
+        )
         break
     c += 1
 ```

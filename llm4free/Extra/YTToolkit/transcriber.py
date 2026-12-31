@@ -15,7 +15,6 @@ from typing import Dict, List, Optional, Union
 from xml.etree import ElementTree
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.exceptions import (
     CookiePathInvalidError,
     FailedToCreateConsentCookieError,

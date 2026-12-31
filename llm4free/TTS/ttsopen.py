@@ -10,11 +10,11 @@ import tempfile
 import time
 from typing import Any, Optional, cast
 
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
 from litprinter import ic
 
 from llm4free import exceptions
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 from llm4free.TTS.base import BaseTTSProvider
 
@@ -154,9 +154,7 @@ class TTSOpenTTS(BaseTTSProvider):
         response.raise_for_status()
         payload = response.json()
         if payload.get("code") != 200 or "data" not in payload:
-            raise exceptions.FailedToGenerateResponseError(
-                f"TTSOpen API error: {payload}"
-            )
+            raise exceptions.FailedToGenerateResponseError(f"TTSOpen API error: {payload}")
         return payload["data"]
 
     # -------------------------------------------------------------------- login

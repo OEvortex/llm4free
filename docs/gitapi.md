@@ -21,7 +21,14 @@ LLM4Free's GitAPI module provides a powerful, lightweight GitHub data extraction
 The main GitHub API module that provides comprehensive GitHub data extraction capabilities.
 
 ```python
-from llm4free.Extra.GitToolkit.gitapi import Repository, User, GitSearch, Gist, Organization, Trending
+from llm4free.Extra.GitToolkit.gitapi import (
+    Repository,
+    User,
+    GitSearch,
+    Gist,
+    Organization,
+    Trending,
+)
 
 # Initialize and use GitHub data extraction
 repo = Repository("OE-LUCIFER", "LLM4Free")
@@ -156,7 +163,7 @@ print(f"Found {users['total_count']} users")
 
 # Search topics
 topics = search.search_topics("machine-learning")
-for topic in topics['items'][:5]:
+for topic in topics["items"][:5]:
     print(f"Topic: {topic['name']}")
 ```
 
@@ -380,6 +387,7 @@ from llm4free.Extra.GitToolkit.gitapi import Repository, NotFoundError
 
 app = FastAPI()
 
+
 @app.get("/repo/{owner}/{repo}")
 async def get_repo_info(owner: str, repo: str):
     """Get GitHub repository information"""
@@ -392,7 +400,7 @@ async def get_repo_info(owner: str, repo: str):
             "description": info["description"],
             "stars": info["stargazers_count"],
             "forks": info["forks_count"],
-            "open_issues": info["open_issues_count"]
+            "open_issues": info["open_issues_count"],
         }
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Repository not found")
@@ -406,31 +414,28 @@ async def get_repo_info(owner: str, repo: str):
 import asyncio
 from llm4free.Extra.GitToolkit.gitapi import Repository
 
+
 async def get_multiple_repos():
     """Get information from multiple repositories asynchronously"""
-    repos = [
-        ("OE-LUCIFER", "LLM4Free"),
-        ("python", "cpython"),
-        ("django", "django")
-    ]
-    
+    repos = [("OE-LUCIFER", "LLM4Free"), ("python", "cpython"), ("django", "django")]
+
     results = []
     for owner, repo_name in repos:
         try:
             repo = Repository(owner, repo_name)
             info = repo.get_info()
-            results.append({
-                "repo": f"{owner}/{repo_name}",
-                "stars": info["stargazers_count"],
-                "forks": info["forks_count"]
-            })
+            results.append(
+                {
+                    "repo": f"{owner}/{repo_name}",
+                    "stars": info["stargazers_count"],
+                    "forks": info["forks_count"],
+                }
+            )
         except Exception as e:
-            results.append({
-                "repo": f"{owner}/{repo_name}",
-                "error": str(e)
-            })
-    
+            results.append({"repo": f"{owner}/{repo_name}", "error": str(e)})
+
     return results
+
 
 # Run the async function
 repo_data = asyncio.run(get_multiple_repos())
@@ -449,14 +454,12 @@ repo = Repository("OE-LUCIFER", "LLM4Free")
 contributors = repo.get_contributors()
 
 # Convert to DataFrame
-contributors_df = pd.DataFrame([
-    {
-        "login": c["login"],
-        "contributions": c["contributions"],
-        "avatar_url": c["avatar_url"]
-    }
-    for c in contributors
-])
+contributors_df = pd.DataFrame(
+    [
+        {"login": c["login"], "contributions": c["contributions"], "avatar_url": c["avatar_url"]}
+        for c in contributors
+    ]
+)
 
 print(f"Top contributors:")
 print(contributors_df.sort_values("contributions", ascending=False).head(5))
@@ -465,15 +468,17 @@ print(contributors_df.sort_values("contributions", ascending=False).head(5))
 search = GitSearch()
 results = search.search_repositories("llm4free language:python")
 
-repos_df = pd.DataFrame([
-    {
-        "name": r["name"],
-        "stars": r["stargazers_count"],
-        "forks": r["forks_count"],
-        "updated": r["updated_at"]
-    }
-    for r in results["items"]
-])
+repos_df = pd.DataFrame(
+    [
+        {
+            "name": r["name"],
+            "stars": r["stargazers_count"],
+            "forks": r["forks_count"],
+            "updated": r["updated_at"],
+        }
+        for r in results["items"]
+    ]
+)
 
 print(f"\nLLM4Free-related repositories:")
 print(repos_df.sort_values("stars", ascending=False).head(10))
@@ -485,64 +490,69 @@ print(repos_df.sort_values("stars", ascending=False).head(10))
 import click
 from llm4free.Extra.GitToolkit.gitapi import Repository, User, GitSearch
 
+
 @click.group()
 def cli():
     """GitHub Data CLI"""
     pass
 
+
 @cli.command()
-@click.argument('owner')
-@click.argument('repo')
+@click.argument("owner")
+@click.argument("repo")
 def repo_info(owner, repo):
     """Get repository information"""
     try:
         repository = Repository(owner, repo)
         info = repository.get_info()
-        
+
         click.echo(f"Repository: {info['full_name']}")
         click.echo(f"Description: {info['description']}")
         click.echo(f"Stars: {info['stargazers_count']}")
         click.echo(f"Forks: {info['forks_count']}")
         click.echo(f"Open Issues: {info['open_issues_count']}")
         click.echo(f"License: {info['license']['name'] if info['license'] else 'None'}")
-        
+
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
 
+
 @cli.command()
-@click.argument('username')
+@click.argument("username")
 def user_info(username):
     """Get user information"""
     try:
         user = User(username)
         profile = user.get_profile()
-        
+
         click.echo(f"User: {profile['login']}")
         click.echo(f"Name: {profile['name']}")
         click.echo(f"Followers: {profile['followers']}")
         click.echo(f"Following: {profile['following']}")
         click.echo(f"Public Repos: {profile['public_repos']}")
         click.echo(f"Bio: {profile['bio']}")
-        
+
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
 
+
 @cli.command()
-@click.argument('query')
+@click.argument("query")
 def search_repos(query):
     """Search repositories"""
     try:
         search = GitSearch()
         results = search.search_repositories(query)
-        
+
         click.echo(f"Found {results['total_count']} repositories:")
-        for repo in results['items'][:10]:
+        for repo in results["items"][:10]:
             click.echo(f"  {repo['full_name']} - ⭐ {repo['stargazers_count']}")
-            
+
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     cli()
 ```
 
@@ -592,18 +602,10 @@ from llm4free.Extra.GitToolkit.gitapi import Repository
 repo = Repository("OE-LUCIFER", "LLM4Free")
 
 # Get commits with custom parameters
-commits = repo.get_commits(
-    sha="main",
-    per_page=50,
-    page=2
-)
+commits = repo.get_commits(sha="main", per_page=50, page=2)
 
 # Get issues with filters
-issues = repo.get_issues(
-    state="open",
-    labels="bug,enhancement",
-    per_page=50
-)
+issues = repo.get_issues(state="open", labels="bug,enhancement", per_page=50)
 ```
 
 ### Data Transformation
@@ -613,6 +615,7 @@ from llm4free.Extra.GitToolkit.gitapi import Repository
 import json
 
 repo = Repository("OE-LUCIFER", "LLM4Free")
+
 
 # Get repository data and transform it
 def transform_repo_data(repo_data):
@@ -625,18 +628,16 @@ def transform_repo_data(repo_data):
             "stars": repo_data["stargazers_count"],
             "forks": repo_data["forks_count"],
             "watchers": repo_data["watchers_count"],
-            "issues": repo_data["open_issues_count"]
+            "issues": repo_data["open_issues_count"],
         },
         "dates": {
             "created": repo_data["created_at"],
             "updated": repo_data["updated_at"],
-            "pushed": repo_data["pushed_at"]
+            "pushed": repo_data["pushed_at"],
         },
-        "owner": {
-            "login": repo_data["owner"]["login"],
-            "type": repo_data["owner"]["type"]
-        }
+        "owner": {"login": repo_data["owner"]["login"], "type": repo_data["owner"]["type"]},
     }
+
 
 info = repo.get_info()
 transformed = transform_repo_data(info)
@@ -658,12 +659,7 @@ readme = repo.get_readme()
 decoded = base64.b64decode(readme["content"]).decode("utf-8")
 
 # Split/sanitize the decoded text
-clean_content = list(sanitize_stream(
-    decoded,
-    intro_value="",
-    to_json=False,
-    strip_chars="\n\r\t"
-))
+clean_content = list(sanitize_stream(decoded, intro_value="", to_json=False, strip_chars="\n\r\t"))
 
 print("Cleaned README content:")
 for line in clean_content:

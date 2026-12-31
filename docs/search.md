@@ -63,20 +63,20 @@ from llm4free import Client
 client = Client()
 response = client.search.create(
     query="best python web scraping library",
-    engine="auto",          # or "duckduckgo", "bing", ...
-    category="text",        # text | images | videos | news | suggestions | answers | maps | weather | translate
+    engine="auto",  # or "duckduckgo", "bing", ...
+    category="text",  # text | images | videos | news | suggestions | answers | maps | weather | translate
     max_results=10,
     region="us-en",
     safesearch="moderate",
 )
 
-print(response.engine)        # "duckduckgo"
+print(response.engine)  # "duckduckgo"
 print(response.engine_class)  # "DuckDuckGoSearch"
-print(response.provider)      # "duckduckgo"
+print(response.provider)  # "duckduckgo"
 for result in response.data:
     print(result.title, result.href)
 
-response.to_dict()            # JSON-ready dictionary
+response.to_dict()  # JSON-ready dictionary
 ```
 
 ### Engine selection
@@ -94,10 +94,10 @@ Auto mode skips `serpbase` unless `SERPBASE_API_KEY` is set. Explicitly selectin
 ### Discovery
 
 ```python
-client.search.list_engines()            # ['duckduckgo', 'bing', ...]
-client.search.list_engines("images")    # engines supporting images
-client.search.capabilities()            # {category: [engine ids]}
-Client.get_search_providers()           # static shortcut
+client.search.list_engines()  # ['duckduckgo', 'bing', ...]
+client.search.list_engines("images")  # engines supporting images
+client.search.capabilities()  # {category: [engine ids]}
+Client.get_search_providers()  # static shortcut
 ```
 
 ### Category shortcuts
@@ -175,13 +175,13 @@ The search engines are exported from the top-level package:
 ```python
 from llm4free import (
     DuckDuckGoSearch,  # text, images, videos, news, weather, answers, suggestions, translate, maps
-    BingSearch,        # text, images, videos, news, answers, suggestions, translate, maps
-    BraveSearch,       # text, images, videos, news, answers, suggestions, translate, maps
-    YahooSearch,       # text, images, videos, news, weather, answers, suggestions, translate, maps
-    Parallel,          # LLM-friendly text search through Parallel's public MCP endpoint
-    Mojeek,            # Text only (independent European engine)
-    Wikipedia,         # Text only (encyclopedia)
-    SerpBase,          # Text only (requires SERPBASE_API_KEY)
+    BingSearch,  # text, images, videos, news, answers, suggestions, translate, maps
+    BraveSearch,  # text, images, videos, news, answers, suggestions, translate, maps
+    YahooSearch,  # text, images, videos, news, weather, answers, suggestions, translate, maps
+    Parallel,  # LLM-friendly text search through Parallel's public MCP endpoint
+    Mojeek,  # Text only (independent European engine)
+    Wikipedia,  # Text only (encyclopedia)
+    SerpBase,  # Text only (requires SERPBASE_API_KEY)
 )
 ```
 
@@ -195,11 +195,11 @@ The main interfaces (`DuckDuckGoSearch`, `BingSearch`, `BraveSearch`, `YahooSear
 from llm4free.search.results import TextResult, ImagesResult, VideosResult, NewsResult
 
 # Both access styles work:
-result.title      # attribute
-result['title']   # dict-style
-result['href']    # URL
-result['link']    # alias for href
-result['url']     # alias for href
+result.title  # attribute
+result["title"]  # dict-style
+result["href"]  # URL
+result["link"]  # alias for href
+result["url"]  # alias for href
 ```
 
 ### TextResult
@@ -265,10 +265,10 @@ ddg = DuckDuckGoSearch()
 ```python
 results = ddg.text(
     keywords="artificial intelligence",
-    region="wt-wt",          # Region code
-    safesearch="moderate",   # "on", "moderate", "off"
-    timelimit="y",           # "d"=day, "w"=week, "m"=month, "y"=year
-    backend="auto",          # "auto", "html", or "lite" ("api" is deprecated)
+    region="wt-wt",  # Region code
+    safesearch="moderate",  # "on", "moderate", "off"
+    timelimit="y",  # "d"=day, "w"=week, "m"=month, "y"=year
+    backend="auto",  # "auto", "html", or "lite" ("api" is deprecated)
     max_results=10,
 )
 ```
@@ -278,10 +278,10 @@ results = ddg.text(
 ```python
 results = ddg.images(
     keywords="nature photography",
-    size="large",            # "small", "medium", "large", "wallpaper"
-    color="green",           # Color filter
-    type_image="photo",      # "photo", "clipart", "line", "animated", "face"
-    layout="square",         # "square", "tall", "wide"
+    size="large",  # "small", "medium", "large", "wallpaper"
+    color="green",  # Color filter
+    type_image="photo",  # "photo", "clipart", "line", "animated", "face"
+    layout="square",  # "square", "tall", "wide"
     license_image="commercial",
     max_results=50,
 )
@@ -292,8 +292,8 @@ results = ddg.images(
 ```python
 results = ddg.videos(
     keywords="python tutorials",
-    resolution="hd",          # "sd", "hd"
-    duration="medium",        # "short", "medium", "long"
+    resolution="hd",  # "sd", "hd"
+    duration="medium",  # "short", "medium", "long"
     license_videos="creativeCommon",
     max_results=30,
 )
@@ -369,7 +369,7 @@ results = bing.text(
     keywords="machine learning",
     region="us",
     safesearch="moderate",
-    unique=True,              # Deduplicate results
+    unique=True,  # Deduplicate results
     max_results=10,
 )
 ```
@@ -663,7 +663,7 @@ from llm4free import DuckDuckGoSearch
 search = DuckDuckGoSearch()
 results = search.text("api design", max_results=5)
 
-urls = [r['href'] for r in results]
+urls = [r["href"] for r in results]
 for url in urls:
     print(url)
 ```
@@ -672,7 +672,7 @@ for url in urls:
 
 ```python
 results = search.text("python", max_results=20)
-official = [r for r in results if "python.org" in r['href']]
+official = [r for r in results if "python.org" in r["href"]]
 ```
 
 ### Group by Domain
@@ -683,7 +683,7 @@ from urllib.parse import urlparse
 results = search.text("web development", max_results=15)
 grouped = {}
 for r in results:
-    domain = urlparse(r['href']).netloc
+    domain = urlparse(r["href"]).netloc
     grouped.setdefault(domain, []).append(r)
 
 for domain, items in sorted(grouped.items(), key=lambda x: len(x[1]), reverse=True):
@@ -714,6 +714,7 @@ with open("results.json", "w") as f:
 ```python
 from llm4free import DuckDuckGoSearch, BingSearch, BraveSearch
 
+
 def search_all(query, max_results=5):
     engines = [DuckDuckGoSearch(), BingSearch(), BraveSearch()]
     seen = set()
@@ -722,11 +723,12 @@ def search_all(query, max_results=5):
     for engine in engines:
         results = engine.text(query, max_results=max_results)
         for r in results:
-            url = r['href']
+            url = r["href"]
             if url not in seen:
                 seen.add(url)
                 combined.append(r)
     return combined
+
 
 results = search_all("python programming", max_results=5)
 for r in results:
@@ -774,6 +776,7 @@ print(response.choices[0].message.content)
 ```python
 from llm4free import DuckDuckGoSearch, Client
 
+
 def research(query: str):
     search = DuckDuckGoSearch()
     results = search.text(query, max_results=5)
@@ -785,13 +788,16 @@ def research(query: str):
     ai = Client()
     answer = ai.chat.completions.create(
         model="auto",
-        messages=[{"role": "user", "content": f"{context}\nBased on these results, explain: {query}"}],
+        messages=[
+            {"role": "user", "content": f"{context}\nBased on these results, explain: {query}"}
+        ],
     )
 
     print(f"Answer: {answer.choices[0].message.content}\n")
     print("Sources:")
     for r in results:
         print(f"  {r['href']}")
+
 
 research("how does photosynthesis work")
 ```
@@ -849,6 +855,7 @@ Extend `BaseSearchEngine` to add a new engine. The base class is generic over th
 from llm4free.search.base import BaseSearchEngine
 from llm4free.search.results import TextResult
 
+
 class MyEngine(BaseSearchEngine[TextResult]):
     name = "myengine"
     category = "text"
@@ -864,6 +871,7 @@ class MyEngine(BaseSearchEngine[TextResult]):
 
     def build_payload(self, query, region, safesearch, timelimit, page=1, **kwargs):
         return {"q": query, "p": page}
+
 
 # Use it
 engine = MyEngine()

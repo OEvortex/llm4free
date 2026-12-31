@@ -1,3 +1,4 @@
+import argparse
 import sys
 from typing import Any, Dict, List, Optional, Type, Union
 
@@ -365,8 +366,6 @@ def _print_weather(data: Dict[str, Any]) -> None:
         console.print(forecast_table)
 
 
-import argparse
-
 def version() -> None:
     """Show the version of llm4free."""
     rprint(f"[bold cyan]llm4free version:[/bold cyan] {__version__}")
@@ -532,6 +531,7 @@ def search(keywords: str, engine: str, max_results: int) -> None:
     # Call the local `text` function implementation (not a command object)
     text(keywords=keywords, engine=engine, max_results=max_results)
 
+
 def _build_parser():
     parser = argparse.ArgumentParser(prog="llm4free", description="Search the web with a simple UI")
     parser.add_argument("--version", action="version", version=__version__)
@@ -543,30 +543,49 @@ def _build_parser():
     # text
     p_text = sub.add_parser("text", help="Perform a text search.")
     p_text.add_argument("--keywords", "-k", required=True, help="Search keywords")
-    p_text.add_argument("--engine", "-e", default="ddg", help="Search engine (ddg, bing, yahoo, brave, etc.)")
+    p_text.add_argument(
+        "--engine", "-e", default="ddg", help="Search engine (ddg, bing, yahoo, brave, etc.)"
+    )
     p_text.add_argument("--region", "-r", default=None, help="Region for search results")
     p_text.add_argument("--safesearch", "-s", default="moderate", help="SafeSearch setting")
     p_text.add_argument("--timelimit", "-t", default=None, help="Time limit for results")
-    p_text.add_argument("--max-results", "-m", type=int, default=10, help="Maximum number of results")
-    p_text.set_defaults(func=lambda a: text(keywords=a.keywords, engine=a.engine, region=a.region, safesearch=a.safesearch, timelimit=a.timelimit, max_results=a.max_results))
+    p_text.add_argument(
+        "--max-results", "-m", type=int, default=10, help="Maximum number of results"
+    )
+    p_text.set_defaults(
+        func=lambda a: text(
+            keywords=a.keywords,
+            engine=a.engine,
+            region=a.region,
+            safesearch=a.safesearch,
+            timelimit=a.timelimit,
+            max_results=a.max_results,
+        )
+    )
 
     p_img = sub.add_parser("images", help="Perform an images search.")
     p_img.add_argument("--keywords", "-k", required=True)
     p_img.add_argument("--engine", "-e", default="ddg")
     p_img.add_argument("--max-results", "-m", type=int, default=10)
-    p_img.set_defaults(func=lambda a: images(keywords=a.keywords, engine=a.engine, max_results=a.max_results))
+    p_img.set_defaults(
+        func=lambda a: images(keywords=a.keywords, engine=a.engine, max_results=a.max_results)
+    )
 
     p_vid = sub.add_parser("videos", help="Perform a videos search.")
     p_vid.add_argument("--keywords", "-k", required=True)
     p_vid.add_argument("--engine", "-e", default="ddg")
     p_vid.add_argument("--max-results", "-m", type=int, default=10)
-    p_vid.set_defaults(func=lambda a: videos(keywords=a.keywords, engine=a.engine, max_results=a.max_results))
+    p_vid.set_defaults(
+        func=lambda a: videos(keywords=a.keywords, engine=a.engine, max_results=a.max_results)
+    )
 
     p_news = sub.add_parser("news", help="Perform a news search.")
     p_news.add_argument("--keywords", "-k", required=True)
     p_news.add_argument("--engine", "-e", default="ddg")
     p_news.add_argument("--max-results", "-m", type=int, default=10)
-    p_news.set_defaults(func=lambda a: news(keywords=a.keywords, engine=a.engine, max_results=a.max_results))
+    p_news.set_defaults(
+        func=lambda a: news(keywords=a.keywords, engine=a.engine, max_results=a.max_results)
+    )
 
     p_weather = sub.add_parser("weather", help="Get weather information.")
     p_weather.add_argument("--location", "-l", required=True)
@@ -588,22 +607,31 @@ def _build_parser():
     p_tr.add_argument("--from-lang", "-f", default=None, dest="from_lang")
     p_tr.add_argument("--to", "-t", default="en")
     p_tr.add_argument("--engine", "-e", default="ddg")
-    p_tr.set_defaults(func=lambda a: translate(keywords=a.keywords, from_lang=a.from_lang, to=a.to, engine=a.engine))
+    p_tr.set_defaults(
+        func=lambda a: translate(
+            keywords=a.keywords, from_lang=a.from_lang, to=a.to, engine=a.engine
+        )
+    )
 
     p_maps = sub.add_parser("maps", help="Perform a maps search.")
     p_maps.add_argument("--keywords", "-k", required=True)
     p_maps.add_argument("--place", "-p", default=None)
     p_maps.add_argument("--radius", "-r", type=int, default=0)
     p_maps.add_argument("--engine", "-e", default="ddg")
-    p_maps.set_defaults(func=lambda a: maps(keywords=a.keywords, place=a.place, radius=a.radius, engine=a.engine))
+    p_maps.set_defaults(
+        func=lambda a: maps(keywords=a.keywords, place=a.place, radius=a.radius, engine=a.engine)
+    )
 
     p_search = sub.add_parser("search", help="Unified search command across all engines.")
     p_search.add_argument("--keywords", "-k", required=True)
     p_search.add_argument("--engine", "-e", default="ddg")
     p_search.add_argument("--max-results", "-m", type=int, default=10)
-    p_search.set_defaults(func=lambda a: search(keywords=a.keywords, engine=a.engine, max_results=a.max_results))
+    p_search.set_defaults(
+        func=lambda a: search(keywords=a.keywords, engine=a.engine, max_results=a.max_results)
+    )
 
     return parser
+
 
 def main():
     parser = _build_parser()
@@ -619,6 +647,7 @@ def main():
     except Exception as e:
         rprint(f"[bold red]CLI Error:[/bold red] {str(e)}")
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

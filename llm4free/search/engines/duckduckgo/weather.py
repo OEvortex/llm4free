@@ -66,9 +66,9 @@ class DuckDuckGoWeather(DuckDuckGoBase):
             if not iso:
                 return ""
             try:
-                return datetime.fromisoformat(
-                    iso.replace("Z", "+00:00")
-                ).strftime("%Y-%m-%d" if "T" in iso else "%H:%M")
+                return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime(
+                    "%Y-%m-%d" if "T" in iso else "%H:%M"
+                )
             except (ValueError, TypeError):
                 return ""
 

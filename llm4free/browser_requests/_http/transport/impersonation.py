@@ -137,8 +137,10 @@ class _PrimpBase:
         self, timeout: Timeout, verify: VerifyType, cert: CertType, proxy: ProxyInfo | None
     ) -> tuple:
         return (
-            timeout.connect, timeout.read,
-            _verify_key(verify), _cert_key(cert),
+            timeout.connect,
+            timeout.read,
+            _verify_key(verify),
+            _cert_key(cert),
             _proxy_key(proxy),
         )
 
@@ -347,6 +349,7 @@ def _adapt(resp: Any, url: str, stream: bool) -> Response:
     body_iter = None
     content = None
     if stream:
+
         def _chunks() -> Any:
             try:
                 for chunk in resp.iter_bytes():

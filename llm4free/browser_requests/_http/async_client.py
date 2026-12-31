@@ -29,9 +29,9 @@ from .sse import ServerSentEvent
 from .transport import get_async_transport
 from .transport.base import (
     DEFAULT_MAX_REDIRECTS,
+    REDIRECT_STATUSES,
     CertType,
     ProxyInfo,
-    REDIRECT_STATUSES,
     RequestSpec,
     Timeout,
     VerifyType,
@@ -275,16 +275,28 @@ class AsyncClient:
 
         def _spec_for(hdrs: Headers) -> RequestSpec:
             return make_request_spec(
-                method, url, params=params, headers=hdrs, cookies=jar,
-                json=json, data=data, files=files, base_url=self.base_url,
+                method,
+                url,
+                params=params,
+                headers=hdrs,
+                cookies=jar,
+                json=json,
+                data=data,
+                files=files,
+                base_url=self.base_url,
             )
 
         spec = _spec_for(req_headers)
         self._fire("request", spec)
 
         resp = await self._send_with_redirects(
-            spec, timeout=tmo, verify=vfy, cert=crtc,
-            allow_redirects=allow_redirects, stream=stream, proxy=proxy,
+            spec,
+            timeout=tmo,
+            verify=vfy,
+            cert=crtc,
+            allow_redirects=allow_redirects,
+            stream=stream,
+            proxy=proxy,
         )
 
         if authobj is not None and _needs_challenge(authobj) and resp.status_code == 401:
@@ -296,16 +308,28 @@ class AsyncClient:
                 spec = _spec_for(authed)
                 self._fire("request", spec)
                 resp = await self._send_with_redirects(
-                    spec, timeout=tmo, verify=vfy, cert=crtc,
-                    allow_redirects=allow_redirects, stream=stream, proxy=proxy,
+                    spec,
+                    timeout=tmo,
+                    verify=vfy,
+                    cert=crtc,
+                    allow_redirects=allow_redirects,
+                    stream=stream,
+                    proxy=proxy,
                 )
 
         self._fire("response", resp)
         return resp
 
     async def _send_with_redirects(
-        self, spec: RequestSpec, *, timeout: Timeout, verify: VerifyType,
-        cert: CertType, allow_redirects: bool, stream: bool, proxy: ProxyInfo | None,
+        self,
+        spec: RequestSpec,
+        *,
+        timeout: Timeout,
+        verify: VerifyType,
+        cert: CertType,
+        allow_redirects: bool,
+        stream: bool,
+        proxy: ProxyInfo | None,
     ) -> AsyncResponse:
         redirects = 0
         history: list[Response] = []

@@ -77,9 +77,9 @@ class WsConnection:
             if line.lower().startswith("sec-websocket-accept:"):
                 accept = line.split(":", 1)[1].strip()
                 break
-        expected = base64.b64encode(
-            hashlib.sha1((key + _GUID).encode("ascii")).digest()
-        ).decode("ascii")
+        expected = base64.b64encode(hashlib.sha1((key + _GUID).encode("ascii")).digest()).decode(
+            "ascii"
+        )
         if accept != expected:
             raise WebSocketError("websocket handshake: bad Sec-WebSocket-Accept")
 

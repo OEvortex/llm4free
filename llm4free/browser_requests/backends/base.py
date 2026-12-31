@@ -75,8 +75,9 @@ class BaseBackend(ABC):
         """Set up console streaming for :meth:`poll_console`."""
 
     @abstractmethod
-    async def poll_console(self, marker: str, timeout: float = 30.0,
-                           interval: float = 0.5) -> Optional[str]:
+    async def poll_console(
+        self, marker: str, timeout: float = 30.0, interval: float = 0.5
+    ) -> Optional[str]:
         """First buffered console line containing ``marker`` (or None)."""
 
     @abstractmethod

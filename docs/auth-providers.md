@@ -9,7 +9,7 @@ edit — no Python required.
 ```python
 from llm4free.llm.Auth import unified, catalog
 
-unified.slugs()                      # ['nvidia', 'huggingface', 'openrouter', ...]
+unified.slugs()  # ['nvidia', 'huggingface', 'openrouter', ...]
 unified.get_provider_class("nvidia")  # <class 'llm4free.llm.Auth.unified.Nvidia'>
 
 client = unified.create_provider("nvidia", api_key="nvapi-...")
@@ -110,17 +110,19 @@ Test it without touching the packaged file by dropping a YAML file into
 ```python
 from llm4free.llm.Auth import catalog
 
-catalog.register_custom_provider({
-    "slug": "my-gateway",
-    "class_name": "MyGateway",
-    "display_name": "My Gateway",
-    "family": "openai_compat",
-    "base_url": "https://gateway.example/v1/chat/completions",
-    "models_url": "https://gateway.example/v1/models",
-    "api_key_env": "MY_GATEWAY_API_KEY",
-    "known_models": ["my-model"],
-    "fetch_models": True,
-})
+catalog.register_custom_provider(
+    {
+        "slug": "my-gateway",
+        "class_name": "MyGateway",
+        "display_name": "My Gateway",
+        "family": "openai_compat",
+        "base_url": "https://gateway.example/v1/chat/completions",
+        "models_url": "https://gateway.example/v1/models",
+        "api_key_env": "MY_GATEWAY_API_KEY",
+        "known_models": ["my-model"],
+        "fetch_models": True,
+    }
+)
 ```
 
 Runtime registrations win over YAML entries with the same slug and survive
@@ -131,7 +133,7 @@ Runtime registrations win over YAML entries with the same slug and survive
 ```python
 from llm4free.llm.Auth import catalog
 
-catalog.configured_providers()      # entries whose API key is in the environment
+catalog.configured_providers()  # entries whose API key is in the environment
 catalog.detect_provider_from_env()  # honours $LLM4FREE_PROVIDER, else first key found
 catalog.describe(catalog.get("openrouter"))
 ```
@@ -147,8 +149,8 @@ inferred locally. Fetch failures never raise — the entry falls back to
 ```python
 from llm4free.llm.Auth import model_fetcher
 
-model_fetcher.refresh_provider_models("nvidia")   # force a re-fetch
-model_fetcher.model_ids(catalog.get("nvidia"))    # cached / fetched / fallback ids
+model_fetcher.refresh_provider_models("nvidia")  # force a re-fetch
+model_fetcher.model_ids(catalog.get("nvidia"))  # cached / fetched / fallback ids
 model_fetcher.get_fetched_models(catalog.get("nvidia"))  # ids + reported limits
 ```
 
@@ -159,17 +161,20 @@ Request headers, payloads and errors can be observed without forking a provider:
 ```python
 from llm4free.llm.Auth import hooks
 
+
 @hooks.register_headers_listener
 def add_trace(provider, headers):
     return {"X-Trace-Id": "abc123"}
+
 
 @hooks.register_request_listener
 def add_seed(provider, payload):
     return {**payload, "seed": 7}
 
+
 @hooks.register_error_listener
 def on_error(provider, error):
-    print(provider.slug, error)   # returning True asks for a retry
+    print(provider.slug, error)  # returning True asks for a retry
 ```
 
 Listeners are per-process, never raise into the request path, and are cleared

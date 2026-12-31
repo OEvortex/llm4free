@@ -207,15 +207,12 @@ from openai import OpenAI
 # Point to your LLM4Free server
 client = OpenAI(
     api_key="unused",  # the server does not authenticate requests
-    base_url="http://localhost:8000/v1"
+    base_url="http://localhost:8000/v1",
 )
 
 # Use exactly like OpenAI
 response = client.chat.completions.create(
-    model="ChatGPT/GPT-6-free",
-    messages=[
-        {"role": "user", "content": "Hello"}
-    ]
+    model="ChatGPT/GPT-6-free", messages=[{"role": "user", "content": "Hello"}]
 )
 
 print(response.choices[0].message.content)
@@ -401,9 +398,9 @@ docker inspect --format='{{.State.Health.Status}}' llm4free-api
 
 ```python
 import logging
+
 logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 ```
 
@@ -420,6 +417,7 @@ logging.basicConfig(
 
 ```python
 from functools import lru_cache
+
 
 @lru_cache(maxsize=100)
 def get_provider_instance(provider_name: str):

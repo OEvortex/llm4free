@@ -62,9 +62,7 @@ class YahooNews(YahooSearchEngine[NewsResult]):
     search_method = "GET"
 
     # XPath selectors for news articles
-    items_xpath = (
-        "//div[contains(@class, 'NewsArticle')]"
-    )
+    items_xpath = "//div[contains(@class, 'NewsArticle')]"
     elements_xpath: Mapping[str, str] = {
         "date": ".//span[contains(@class, 's-time')]//text()",
         "title": ".//h4//text() | .//h3//text()",

@@ -82,7 +82,9 @@ def _signing_key(bucket: int) -> bytes:
     for index, byte in enumerate(digest):
         lane = index % 8
         base, other = _KEY_SHIFT[lane], _KEY_MIX[lane]
-        key.append(((((byte ^ base) + (base & other) - (byte | other)) & 0xFF) ^ _KEY_XOR[lane]) & 0xFF)
+        key.append(
+            ((((byte ^ base) + (base & other) - (byte | other)) & 0xFF) ^ _KEY_XOR[lane]) & 0xFF
+        )
     return bytes(key)
 
 
@@ -142,7 +144,9 @@ def sign_token(device_id: str, now_ms: Optional[int] = None) -> str:
     tail = hashlib.sha256(mac + high.to_bytes(2, "big") + low.to_bytes(2, "big")).digest()
 
     signature = bytes(mac[i] if i % 2 == 0 else tail[i] for i in range(32))
-    return base64.urlsafe_b64encode(_scramble(bytes(body) + signature, (bucket * 31337) & 0x7FFFFFFF)).decode()
+    return base64.urlsafe_b64encode(
+        _scramble(bytes(body) + signature, (bucket * 31337) & 0x7FFFFFFF)
+    ).decode()
 
 
 def _iter_events(response: Any) -> Generator[Dict[str, Any], None, None]:
@@ -212,7 +216,9 @@ class Completions(BaseCompletions):
         created_time = int(time.time())
 
         if stream:
-            return self._stream(request_id, created_time, model, normalized, message, previous, timeout)
+            return self._stream(
+                request_id, created_time, model, normalized, message, previous, timeout
+            )
 
         content = ""
         response_id: Optional[str] = None
@@ -354,7 +360,9 @@ class AskMeAI(OpenAICompatibleProvider):
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
             "Cache-Control": "no-cache",
-            "X-App-Token": sign_token(self.device_id, int(time.time() * 1000) + self._time_offset_ms),
+            "X-App-Token": sign_token(
+                self.device_id, int(time.time() * 1000) + self._time_offset_ms
+            ),
             "X-App-Version": APP_VERSION,
             "X-AskMe-Visualization-Protocol": "1",
             "X-AskMe-Streaming-Protocol": "1",
@@ -466,7 +474,7 @@ class AskMeAI(OpenAICompatibleProvider):
             and len(normalized) > len(previous)
             and normalized[: len(previous)] == previous
         ):
-            return self._flatten(normalized[len(previous):]), self.last_response_id
+            return self._flatten(normalized[len(previous) :]), self.last_response_id
         return self._flatten(normalized), None
 
     @staticmethod
@@ -489,13 +497,16 @@ class AskMeAI(OpenAICompatibleProvider):
         self._last_messages = normalized + [{"role": "assistant", "content": reply}]
         self.last_response_id = response_id
 
+
 if __name__ == "__main__":
     import sys
 
     provider = AskMeAI()
     messages = [{"role": "user", "content": "Hello, how are you?"}]
     try:
-        completion = provider.chat.completions.create(model=provider.default_model, messages=messages)
+        completion = provider.chat.completions.create(
+            model=provider.default_model, messages=messages
+        )
         message = completion.choices[0].message
         print(message.content if message else "")
     except Exception as e:

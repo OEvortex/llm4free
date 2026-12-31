@@ -21,7 +21,6 @@ import time
 from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests.cdp import CDPSession
-
 from llm4free.llm.base import (
     BaseChat,
     BrowserStreamCompletions,
@@ -61,8 +60,6 @@ _FOOTER_MARKERS = (
     "GLM-5.3-Flash",
     "GLM-5.3",
 )
-
-
 
 
 # Persistent browser session (reused across turns).
@@ -107,7 +104,7 @@ def _extract_reply(body: str, user_prompt: str) -> str:
     idx = body.rfind(user_prompt)
     if idx == -1:
         return _cut_footer(body).strip()
-    tail = body[idx + len(user_prompt):]
+    tail = body[idx + len(user_prompt) :]
     tail = _cut_footer(tail)
     return tail.strip()
 
@@ -246,7 +243,7 @@ async def _run_browser(
                 body_len = max(body_len, len(body))
                 reply = _strip_reasoning(body)
                 if reply and reply != current:
-                    delta = reply[len(current):]
+                    delta = reply[len(current) :]
                     if delta:
                         output.put(("delta", delta))
                         current = reply

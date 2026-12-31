@@ -70,7 +70,6 @@ _CONSOLE_POLL_JS = (
 )
 
 
-
 # Persistent browser session (reused across turns).
 _chatgpt_session = None
 _chatgpt_session_lock = threading.Lock()
@@ -170,7 +169,11 @@ class ChatGPTReversed:
             The assistant response as plain text.
         """
         selected_model = model or self.model
-        if selected_model and selected_model not in self.AVAILABLE_MODELS and selected_model != "auto":
+        if (
+            selected_model
+            and selected_model not in self.AVAILABLE_MODELS
+            and selected_model != "auto"
+        ):
             selected_model = "auto"
         elif not selected_model:
             selected_model = "auto"
@@ -574,9 +577,7 @@ def _extract_text(payload: Dict[str, Any]) -> Optional[Tuple[str, str]]:
         constants = dil.get("constants")
         if isinstance(constants, dict):
             parts: list[str] = []
-            for key in sorted(
-                constants, key=lambda k: int(k) if str(k).isdigit() else str(k)
-            ):
+            for key in sorted(constants, key=lambda k: int(k) if str(k).isdigit() else str(k)):
                 value = constants.get(key)
                 if isinstance(value, str):
                     parts.append(value)
@@ -634,9 +635,7 @@ async def _run_browser(
             try:
                 chunk = await session.evaluate_js(_CONSOLE_POLL_JS)
             except Exception:
-                await wait_for_page(
-                    session, "document.readyState === 'complete'", timeout=0.5
-                )
+                await wait_for_page(session, "document.readyState === 'complete'", timeout=0.5)
                 continue
             if isinstance(chunk, str) and chunk:
                 for line in chunk.split("\n"):
@@ -673,8 +672,7 @@ async def _run_browser(
             # Page-side wait for more console output instead of a fixed sleep.
             await wait_for_page(
                 session,
-                "(window.__llm4free_console||[]).length > " +
-                "window.__cgpt_cursor",
+                "(window.__llm4free_console||[]).length > " + "window.__cgpt_cursor",
                 timeout=0.5,
             )
 
@@ -815,9 +813,7 @@ class Completions(BaseCompletions):
             )
         yield ChatCompletionChunk(
             id=request_id,
-            choices=[
-                Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")
-            ],
+            choices=[Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")],
             created=created_time,
             model=model,
         )
@@ -915,19 +911,21 @@ class ChatGPT(OpenAICompatibleProvider):
 
 if __name__ == "__main__":
     from rich import print
+
     from llm4free.AIutel import timeIt
+
     client = ChatGPT()
+
     @timeIt
     def main():
         response = client.chat.completions.create(
             model="GPT-6-free",
-            messages=[
-                {"role": "user", "content": "How many r are in strawberry? Answer briefly."}
-            ],
+            messages=[{"role": "user", "content": "How many r are in strawberry? Answer briefly."}],
             stream=True,
         )
         for chunk in response:
             if chunk.choices and chunk.choices[0].delta.content:
                 print(chunk.choices[0].delta.content, end="", flush=True)
         print()
+
     main()

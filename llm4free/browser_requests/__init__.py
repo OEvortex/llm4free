@@ -1,4 +1,3 @@
-from litprinter import ic
 """
 Requests package for llm4free.
 
@@ -22,10 +21,10 @@ import time
 from typing import Any, Dict, Optional
 
 try:
-    from .cdp import CDPSession, SyncCDPSession
-    from .native_cdp import CDPClient, CDPError
     from .backends.agentbrowser import find_agent_browser
     from .browserproc import find_chrome_binary, find_lightpanda_path, launch_lightpanda
+    from .cdp import CDPSession, SyncCDPSession
+    from .native_cdp import CDPClient, CDPError
 
     has_cdp = True
 except ImportError:  # pragma: no cover - cdp is always present in this package
@@ -34,7 +33,6 @@ except ImportError:  # pragma: no cover - cdp is always present in this package
     CDPClient = None
     CDPError = None
     has_cdp = False
-
 
 
 async def get_args_from_cdp(
@@ -76,9 +74,7 @@ async def get_args_from_cdp(
         deadline = time.time() + timeout
         while time.time() < deadline:
             title = await session.evaluate_js("document.title")
-            body = await session.evaluate_js(
-                "document.body ? document.body.innerText : ''"
-            )
+            body = await session.evaluate_js("document.body ? document.body.innerText : ''")
             if title and "Just a moment" not in title and "Attention Required" not in title:
                 if "cf-browser-verification" not in (body or ""):
                     break

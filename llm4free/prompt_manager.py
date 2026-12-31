@@ -10,9 +10,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Optional, Union
 
-from llm4free.browser_requests._http.compat import Session
 from rich.console import Console
 from rich.table import Table
+
+from llm4free.browser_requests._http.compat import Session
 
 console = Console()
 

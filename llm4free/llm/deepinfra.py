@@ -61,9 +61,7 @@ INFER_URL = "https://api.deepinfra.com/v1/openai/chat/completions"
 
 # Public Cloudflare Turnstile sitekey embedded in deepinfra.com (not a secret;
 # it only identifies the widget). Overridable via env if the site rotates it.
-TURNSTILE_SITEKEY = os.environ.get(
-    "LLM4FREE_DEEPINFRA_SITEKEY", "0x4AAAAAADlBNBTRb73O02Vo"
-)
+TURNSTILE_SITEKEY = os.environ.get("LLM4FREE_DEEPINFRA_SITEKEY", "0x4AAAAAADlBNBTRb73O02Vo")
 
 DEFAULT_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 DEFAULT_TIMEOUT = 180
@@ -237,7 +235,6 @@ _POLL_JS = (
 )
 
 
-
 # Diagnostic snapshot when the flow fails to start — explains *why* (proxy or
 # Cloudflare block vs a code error) instead of surfacing a bare sentinel.
 _DIAG_JS = (
@@ -264,7 +261,7 @@ class _SSEParser:
             line = line.strip()
             if not line or not line.startswith("data:"):
                 continue
-            payload = line[len("data:"):].strip()
+            payload = line[len("data:") :].strip()
             if payload == "[DONE]":
                 self.done = True
                 return
@@ -298,14 +295,14 @@ async def _run_browser(
     session = await _ensure_session(proxy)
     try:
         # Reset per-request in-page state (the script re-initialises it).
-        await session.evaluate_js("window.__di = {out: [], done: false, err: null, status: null, cur: 0};")
+        await session.evaluate_js(
+            "window.__di = {out: [], done: false, err: null, status: null, cur: 0};"
+        )
 
         started = await session.evaluate_js_stdin(_build_script(model, messages, params))
         if started != "started":
             diag = await session.evaluate_js(_DIAG_JS)
-            output.put(
-                ("error", f"DeepInfra browser flow failed to start ({started!r}) {diag}")
-            )
+            output.put(("error", f"DeepInfra browser flow failed to start ({started!r}) {diag}"))
             return
 
         parser = _SSEParser()
@@ -439,11 +436,21 @@ class Completions(BaseCompletions):
 
         if stream:
             return self._create_stream(
-                request_id, created_time, selected, messages, params, actual_timeout,
+                request_id,
+                created_time,
+                selected,
+                messages,
+                params,
+                actual_timeout,
                 effective_proxy,
             )
         return self._create_non_stream(
-            request_id, created_time, selected, messages, params, actual_timeout,
+            request_id,
+            created_time,
+            selected,
+            messages,
+            params,
+            actual_timeout,
             effective_proxy,
         )
 

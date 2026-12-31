@@ -4,9 +4,7 @@ client = Client()
 
 resp = client.chat.completions.create(
     model="auto",
-    messages=[
-        {"role": "user", "content": "Give me three ideas for a weekend Python project."}
-    ],
+    messages=[{"role": "user", "content": "Give me three ideas for a weekend Python project."}],
 )
 message = resp.choices[0].message
 print(message.content if message else "")

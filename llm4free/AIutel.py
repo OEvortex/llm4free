@@ -1,4 +1,3 @@
-from litprinter import ic
 import asyncio
 import functools
 import inspect
@@ -7,9 +6,10 @@ import time
 # --- Utility Decorators ---
 from typing import Callable
 
+from litprinter import ic
+
 from .prompt_manager import AwesomePrompts  # noqa: E402,F401
 from .sanitize import *  # noqa: E402, F401, F403
-
 
 
 def timeIt(func: Callable):
@@ -21,7 +21,9 @@ def timeIt(func: Callable):
     RESET = "\033[0m"
 
     def _log_elapsed(func_name: str, elapsed: float) -> None:
-        msg = f"\n{GREEN_BOLD}- Execution time for '{func_name}' : {elapsed:.6f} Seconds.  {RESET}\n"
+        msg = (
+            f"\n{GREEN_BOLD}- Execution time for '{func_name}' : {elapsed:.6f} Seconds.  {RESET}\n"
+        )
         try:
             print(msg, end="")
         except Exception:
@@ -38,7 +40,9 @@ def timeIt(func: Callable):
             return result
         finally:
             elapsed = time.monotonic() - start_time
-            _log_elapsed(getattr(func, "__name__", getattr(func, "__qualname__", str(func))), elapsed)
+            _log_elapsed(
+                getattr(func, "__name__", getattr(func, "__qualname__", str(func))), elapsed
+            )
 
     @functools.wraps(func)
     async def async_wrapper(*args, **kwargs):
@@ -48,7 +52,9 @@ def timeIt(func: Callable):
             return result
         finally:
             elapsed = time.monotonic() - start_time
-            _log_elapsed(getattr(func, "__name__", getattr(func, "__qualname__", str(func))), elapsed)
+            _log_elapsed(
+                getattr(func, "__name__", getattr(func, "__qualname__", str(func))), elapsed
+            )
 
     try:
         if inspect.iscoroutinefunction(func):
@@ -76,9 +82,7 @@ def retry(retries: int = 3, delay: float = 1) -> Callable:
                     return func(*args, **kwargs)
                 except Exception as exc:
                     last_exc = exc
-                    ic(
-                        "Attempt %d failed: %s. Retrying in %s seconds...", attempt + 1, exc, delay
-                    )
+                    ic("Attempt %d failed: %s. Retrying in %s seconds...", attempt + 1, exc, delay)
                     time.sleep(delay)
             if last_exc is not None:
                 raise last_exc
@@ -95,9 +99,7 @@ def retry(retries: int = 3, delay: float = 1) -> Callable:
                     return await func(*args, **kwargs)
                 except Exception as exc:
                     last_exc = exc
-                    ic(
-                        "Attempt %d failed: %s. Retrying in %s seconds...", attempt + 1, exc, delay
-                    )
+                    ic("Attempt %d failed: %s. Retrying in %s seconds...", attempt + 1, exc, delay)
                     await asyncio.sleep(delay)
             if last_exc is not None:
                 raise last_exc

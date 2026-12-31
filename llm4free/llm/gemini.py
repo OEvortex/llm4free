@@ -5,7 +5,6 @@ import uuid
 from typing import Any, Dict, Generator, List, Optional, cast
 
 from llm4free.browser_requests._http import compat as requests
-
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
@@ -27,7 +26,9 @@ BOLD = "\033[1m"
 RED = "\033[91m"
 RESET = "\033[0m"
 
-GEMINI_API = "https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate"
+GEMINI_API = (
+    "https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate"
+)
 DEFAULT_BL = "boq_assistant-bard-web-server_20240625.13_p0"
 
 # Reverse-engineered mode mapping for anonymous Gemini requests.
@@ -79,7 +80,7 @@ def _iter_wrb_payloads(value: Any) -> Generator[str, None, None]:
             continue
         first = item[0]
         if isinstance(first, str) and first.startswith("wrb.fr"):
-            payload = first[len("wrb.fr"):]
+            payload = first[len("wrb.fr") :]
             if payload.startswith(","):
                 payload = payload[1:]
             if payload:
@@ -254,7 +255,7 @@ class Completions(BaseCompletions):
             content = _extract_response_content(response_part) or ""
             if not content:
                 continue
-            delta_text = content[len(full_text):]
+            delta_text = content[len(full_text) :]
             if delta_text:
                 full_text = content
                 delta = ChoiceDelta(content=delta_text)
@@ -345,7 +346,9 @@ class Gemini(OpenAICompatibleProvider):
         try:
             return _resolve_model(model)
         except ValueError:
-            print(f"{BOLD}Warning: Model '{model}' not found, using default 'gemini-3.6-flash'{RESET}")
+            print(
+                f"{BOLD}Warning: Model '{model}' not found, using default 'gemini-3.6-flash'{RESET}"
+            )
             return "gemini-3.6-flash"
 
     def _build_request(self, prompt: str, resolved_model: str) -> dict:
@@ -379,7 +382,6 @@ class Gemini(OpenAICompatibleProvider):
 
 
 if __name__ == "__main__":
-
     client = Gemini(timeout=300)
     response = client.chat.completions.create(
         model="gemini-3.6-flash",

@@ -21,16 +21,16 @@
 ```python
 from llm4free import model
 
-model.llm.list()       # Dict[str, List[str]] mapping provider -> models
+model.llm.list()  # Dict[str, List[str]] mapping provider -> models
 model.llm.get("Groq")  # List[str] of Groq models
-model.llm.summary()    # Counts per provider
+model.llm.summary()  # Counts per provider
 model.llm.providers()  # Detailed metadata per LLM provider
 
-model.tts.list()       # Dict[str, voices]
+model.tts.list()  # Dict[str, voices]
 model.tts.get("ElevenlabsTTS")
 model.tts.summary()
 
-model.tti.list()       # Dict[str, List[str]] for image providers
+model.tti.list()  # Dict[str, List[str]] for image providers
 model.tti.get("PollinationsAI")
 model.tti.providers()  # Detailed metadata per TTI provider
 model.tti.summary()
@@ -64,7 +64,7 @@ from rich import print
 summary = model.llm.summary()
 print(f"Providers: {summary['providers']}, models: {summary['models']}")
 print("Per-provider counts:")
-for provider, count in summary['provider_model_counts'].items():
+for provider, count in summary["provider_model_counts"].items():
     print(f"  {provider}: {count}")
 
 # Enumerate voices

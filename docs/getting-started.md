@@ -198,7 +198,9 @@ Text-to-image providers include `PollinationsAI`, `TogetherImage`, `StableHordeA
 from llm4free.TTI import PollinationsAI
 
 gen = PollinationsAI()
-response = gen.images.create(model="flux", prompt="A serene mountain landscape at sunset", response_format="url")
+response = gen.images.create(
+    model="flux", prompt="A serene mountain landscape at sunset", response_format="url"
+)
 print(response.data[0].url)
 ```
 

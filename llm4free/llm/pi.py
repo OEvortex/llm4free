@@ -117,7 +117,6 @@ from llm4free.llm.utils import (
     wait_for_page,
 )
 
-
 __all__ = ["PiAI"]
 
 # ──────────────────────────────────────────────────────────────────────
@@ -134,8 +133,6 @@ MARK_PIECE = "PI_PIECE:"  # base64 voice-audio piece ``<index>:<payload>``
 MARK_DONE = "PI_DONE:"  # stream finished
 
 _PI_TALK_URL = "https://pi.ai/talk"
-
-
 
 
 _CONSOLE_SETUP_JS = r"""
@@ -545,7 +542,7 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_JSON):
-                    raw = _decode_text_b64(line[len(MARK_JSON):])
+                    raw = _decode_text_b64(line[len(MARK_JSON) :])
                 elif line.startswith(MARK_END):
                     if not raw:
                         raise exceptions.FailedToGenerateResponseError(
@@ -559,7 +556,7 @@ class _BrowserBackend:
                         ) from e
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PiAI: /api/chat/start failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PiAI: /api/chat/start failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
             await wait_for_page(
                 self.session,
@@ -604,14 +601,14 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_CHUNK):
-                    push("text", _decode_text_b64(line[len(MARK_CHUNK):]))
+                    push("text", _decode_text_b64(line[len(MARK_CHUNK) :]))
                 elif line.startswith(MARK_MSID):
-                    push("msid", line[len(MARK_MSID):].strip())
+                    push("msid", line[len(MARK_MSID) :].strip())
                 elif line.startswith(MARK_DONE):
                     return
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PI.ai request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PI.ai request failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
             await wait_for_page(
                 self.session,
@@ -654,7 +651,7 @@ class _BrowserBackend:
             cursor += len(lines)
             for line in lines:
                 if line.startswith(MARK_PIECE):
-                    rest = line[len(MARK_PIECE):]
+                    rest = line[len(MARK_PIECE) :]
                     index, _, payload = rest.partition(":")
                     try:
                         pieces[int(index)] = payload
@@ -669,7 +666,7 @@ class _BrowserBackend:
                     return base64.b64decode("".join(b64_parts))
                 elif line.startswith(MARK_FAIL):
                     raise exceptions.FailedToGenerateResponseError(
-                        f"PiAI: voice request failed: {_decode_text_b64(line[len(MARK_FAIL):])}"
+                        f"PiAI: voice request failed: {_decode_text_b64(line[len(MARK_FAIL) :])}"
                     )
                 await wait_for_page(
                     self.session,
@@ -793,9 +790,7 @@ class Completions(BaseCompletions):
                 finally:
                     _consume("done", None)
 
-            threading.Thread(
-                target=_runner, name="llm4free-pi-stream", daemon=True
-            ).start()
+            threading.Thread(target=_runner, name="llm4free-pi-stream", daemon=True).start()
 
             # Wall-clock guard: slack on top of the network timeout so a stall
             # surfaces as TimeoutError instead of hanging forever.
@@ -804,9 +799,7 @@ class Completions(BaseCompletions):
             while True:
                 remaining = deadline - time.time()
                 if remaining <= 0:
-                    raise TimeoutError(
-                        f"PiAI: response did not finish within {timeout:.0f}s"
-                    )
+                    raise TimeoutError(f"PiAI: response did not finish within {timeout:.0f}s")
                 try:
                     event, value = q.get(timeout=min(remaining, 30.0))
                 except queue.Empty:
@@ -870,9 +863,7 @@ class Completions(BaseCompletions):
         except exceptions.FailedToGenerateResponseError:
             raise
         except Exception as e:
-            raise exceptions.FailedToGenerateResponseError(
-                f"PI.ai request failed: {e}"
-            ) from e
+            raise exceptions.FailedToGenerateResponseError(f"PI.ai request failed: {e}") from e
 
         # Final stop chunk with usage summary.
         yield ChatCompletionChunk(

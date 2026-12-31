@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Union, cast
 
 from llm4free.AIbase import TTSProvider
 
-
 # Import TTI base class
 BaseImages = None
 try:
@@ -292,7 +291,9 @@ class _TTSModels:
                             if voices is None:
                                 voices = getattr(attr, "SUPPORTED_VOICES", None)
                             if isinstance(voices, (list, tuple, set, dict)):
-                                provider_voices[attr_name] = list(voices) if isinstance(voices, set) else voices
+                                provider_voices[attr_name] = (
+                                    list(voices) if isinstance(voices, set) else voices
+                                )
                 except (ImportError, AttributeError):
                     pass
         except (ImportError, ValueError):

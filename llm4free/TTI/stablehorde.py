@@ -8,10 +8,9 @@ import random
 import time
 from typing import Any, Dict, List, Optional
 
-from llm4free.browser_requests._http.exceptions import CurlError
-from llm4free.browser_requests._http import compat as requests
-
 from llm4free.AIbase import SimpleModelList
+from llm4free.browser_requests._http import compat as requests
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.utils import ImageData, ImageResponse
 
@@ -97,7 +96,9 @@ class Images(BaseImages):
             available = self._client.models.list()
             if resolved_model not in available:
                 matches = [m for m in available if resolved_model.lower() in m.lower()]
-                resolved_model = matches[0] if matches else (available[0] if available else "Deliberate")
+                resolved_model = (
+                    matches[0] if matches else (available[0] if available else "Deliberate")
+                )
 
         effective_seed = seed if seed is not None else random.randint(0, 2**32 - 1)
 

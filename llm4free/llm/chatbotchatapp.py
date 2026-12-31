@@ -224,11 +224,7 @@ class Completions(BaseCompletions):
         # the message count, not the whole conversation.
         signed_content = serialized[timestamp % len(serialized)]["content"]
         signature = (
-            f"timestamp{timestamp}"
-            f"nonce{nonce}"
-            f"messages{signed_content}"
-            f"keyToken{_SIGNING_TOKEN}"
-            f"vv1"
+            f"timestamp{timestamp}nonce{nonce}messages{signed_content}keyToken{_SIGNING_TOKEN}vv1"
         )
         request_id = hashlib.md5(signature.encode("utf-8")).hexdigest()
 
@@ -299,9 +295,7 @@ class Completions(BaseCompletions):
             }
         ]
 
-    def _post_chat(
-        self, model: str, messages: List[Dict[str, Any]], timeout: int
-    ) -> Any:
+    def _post_chat(self, model: str, messages: List[Dict[str, Any]], timeout: int) -> Any:
         for attempt in range(2):
             csrf, _ = self._client._ensure_session(timeout)
             payload = self._build_payload(model, messages, timeout)

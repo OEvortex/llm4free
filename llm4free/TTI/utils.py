@@ -43,9 +43,7 @@ def load_cookies_file(cookies_file: str, session: Any, provider_label: str = "pr
         with open(cookies_file, "r", encoding="utf-8") as f:
             cookies_data = json.load(f)
     except json.JSONDecodeError as e:
-        raise json.JSONDecodeError(
-            f"Invalid JSON in cookies file: {cookies_file}", e.doc, e.pos
-        )
+        raise json.JSONDecodeError(f"Invalid JSON in cookies file: {cookies_file}", e.doc, e.pos)
 
     if isinstance(cookies_data, list):
         for cookie in cookies_data:
@@ -62,6 +60,5 @@ def load_cookies_file(cookies_file: str, session: Any, provider_label: str = "pr
                 pass
     else:
         raise ValueError(
-            "Invalid cookies format. Expected a list (Netscape format) "
-            "or dict (simple format)."
+            "Invalid cookies format. Expected a list (Netscape format) or dict (simple format)."
         )

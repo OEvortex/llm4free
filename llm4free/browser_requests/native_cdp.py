@@ -13,15 +13,15 @@ in-flight futures by id. Both directions are JSON only.
 """
 
 from __future__ import annotations
-from litprinter import ic
 
 import asyncio
 import itertools
 import json
 from typing import Any, Callable, Dict, List, Optional, Union
 
-from .native_ws import WsConnection, WebSocketError
+from litprinter import ic
 
+from .native_ws import WebSocketError, WsConnection
 
 EventDestination = Union[
     "asyncio.Queue[Dict[str, Any]]",
@@ -45,8 +45,9 @@ class CDPError(Exception):
 class CDPClient:
     """Asynchronous browser-level CDP client (flat sessions, event routing)."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 9222,
-                 ws_path: Optional[str] = None) -> None:
+    def __init__(
+        self, host: str = "127.0.0.1", port: int = 9222, ws_path: Optional[str] = None
+    ) -> None:
         self.host = host
         self.port = port
         self.ws_path = ws_path  # None → try "/" then discover
@@ -208,8 +209,9 @@ class CDPClient:
         fut: asyncio.Future = loop.create_future()
 
         def _dispatch(event: Dict[str, Any]) -> None:
-            if (session_filter is None or event.get("sessionId") == session_filter) \
-                    and (predicate is None or predicate(event.get("params") or {})):
+            if (session_filter is None or event.get("sessionId") == session_filter) and (
+                predicate is None or predicate(event.get("params") or {})
+            ):
                 if not fut.done():
                     fut.set_result(event.get("params") or {})
 
@@ -248,8 +250,11 @@ class CDPClient:
         handlers = self._handlers.get(obj["method"])
         if not handlers:
             return
-        event = {"method": obj["method"], "params": obj.get("params") or {},
-                 "sessionId": obj.get("sessionId")}
+        event = {
+            "method": obj["method"],
+            "params": obj.get("params") or {},
+            "sessionId": obj.get("sessionId"),
+        }
         for destination in list(handlers):
             try:
                 if isinstance(destination, asyncio.Queue) or isinstance(destination, queue.Queue):

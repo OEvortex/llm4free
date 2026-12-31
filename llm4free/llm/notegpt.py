@@ -36,7 +36,6 @@ import uuid
 from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent
 from llm4free.llm.base import (
     BaseChat,
@@ -120,13 +119,9 @@ class Completions(BaseCompletions):
         created_time = int(time.time())
 
         if stream:
-            return self._create_stream(
-                request_id, created_time, model, messages, timeout, proxies
-            )
+            return self._create_stream(request_id, created_time, model, messages, timeout, proxies)
 
-        return self._create_non_stream(
-            request_id, created_time, model, messages, timeout, proxies
-        )
+        return self._create_non_stream(request_id, created_time, model, messages, timeout, proxies)
 
     @staticmethod
     def _raise_for_error_payload(item: Dict[str, Any]) -> None:
@@ -177,9 +172,7 @@ class Completions(BaseCompletions):
             )
 
             if not response.ok:
-                raise IOError(
-                    f"NoteGPT request failed: {response.status_code} - {response.text}"
-                )
+                raise IOError(f"NoteGPT request failed: {response.status_code} - {response.text}")
 
             first = True
             done = False
@@ -220,10 +213,7 @@ class Completions(BaseCompletions):
                     self._raise_for_error_payload(item)
 
                     delta_text = (
-                        item.get("message")
-                        or item.get("content")
-                        or item.get("delta")
-                        or ""
+                        item.get("message") or item.get("content") or item.get("delta") or ""
                     )
                     if not delta_text:
                         continue
@@ -244,9 +234,7 @@ class Completions(BaseCompletions):
             # Final stop chunk.
             yield ChatCompletionChunk(
                 id=request_id,
-                choices=[
-                    Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")
-                ],
+                choices=[Choice(index=0, delta=ChoiceDelta(content=None), finish_reason="stop")],
                 created=created_time,
                 model=model,
             )
@@ -394,9 +382,7 @@ class NoteGPT(OpenAICompatibleProvider):
 
         config = payload.get("data")
         if not isinstance(config, dict) or not config:
-            raise IOError(
-                f"NoteGPT prod config missing or malformed: {payload!r}"
-            )
+            raise IOError(f"NoteGPT prod config missing or malformed: {payload!r}")
         return config
 
     @property

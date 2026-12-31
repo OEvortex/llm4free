@@ -27,17 +27,43 @@ from ..models import Headers
 
 BrowserTypeLiteral = (
     # Edge
-    "edge99", "edge101",
+    "edge99",
+    "edge101",
     # Chrome
-    "chrome99", "chrome100", "chrome101", "chrome104", "chrome107", "chrome110",
-    "chrome116", "chrome119", "chrome120", "chrome123", "chrome124", "chrome131",
-    "chrome133a", "chrome136", "chrome142", "chrome99_android", "chrome131_android",
+    "chrome99",
+    "chrome100",
+    "chrome101",
+    "chrome104",
+    "chrome107",
+    "chrome110",
+    "chrome116",
+    "chrome119",
+    "chrome120",
+    "chrome123",
+    "chrome124",
+    "chrome131",
+    "chrome133a",
+    "chrome136",
+    "chrome142",
+    "chrome99_android",
+    "chrome131_android",
     # Safari
-    "safari153", "safari155", "safari170", "safari172_ios", "safari180",
-    "safari180_ios", "safari184", "safari184_ios", "safari260", "safari2601",
+    "safari153",
+    "safari155",
+    "safari170",
+    "safari172_ios",
+    "safari180",
+    "safari180_ios",
+    "safari184",
+    "safari184_ios",
+    "safari260",
+    "safari2601",
     "safari260_ios",
     # Firefox
-    "firefox133", "firefox135", "firefox144", "tor145",
+    "firefox133",
+    "firefox135",
+    "firefox144",
+    "tor145",
 )
 
 DEFAULT_CHROME = "chrome142"
@@ -159,17 +185,12 @@ def _user_agent(p: _Profile) -> str:
             "android": "Android 100; Mobile",
             "ios": "iPhone; CPU iPhone OS 16.0 like Mac OS X",
         }[p.platform]
-        return (
-            f"Mozilla/5.0 ({plat}; rv:{p.major}.0) Gecko/20100101 "
-            f"{p.brand.title()}/{p.major}.0"
-        )
+        return f"Mozilla/5.0 ({plat}; rv:{p.major}.0) Gecko/20100101 {p.brand.title()}/{p.major}.0"
     return _LIB_DEFAULT_UA
 
 
 def _sec_ch_ua(p: _Profile) -> str:
-    return (
-        f'"Not/A)Brand";v="8", "Chromium";v="{p.major}", "{p.brand}";v="{p.major}"'
-    )
+    return f'"Not/A)Brand";v="8", "Chromium";v="{p.major}", "{p.brand}";v="{p.major}"'
 
 
 def _platform_header(p: _Profile) -> str:

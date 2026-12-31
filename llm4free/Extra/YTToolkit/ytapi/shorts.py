@@ -1,10 +1,11 @@
 """YouTube Shorts functionality."""
 
 import re
-from llm4free import LitAgent
 from typing import List
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+from llm4free import LitAgent
 
 from .patterns import _ExtraPatterns as Patterns
 from .utils import dup_filter, request

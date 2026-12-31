@@ -64,7 +64,7 @@ It does **not** return an account dictionary.
 ```python
 from llm4free.Extra.tempmail import get_provider
 
-provider = get_provider("mailtm")          # synchronous
+provider = get_provider("mailtm")  # synchronous
 if provider.create_account():
     print(provider.email)
 
@@ -95,6 +95,7 @@ account currently held by the provider.
 import asyncio
 from llm4free.Extra.tempmail import get_provider
 
+
 async def main():
     provider = get_provider("mailtm", async_provider=True)
     await provider.initialize()
@@ -110,6 +111,7 @@ async def main():
         await provider.delete_email()
         await provider.close()
 
+
 asyncio.run(main())
 ```
 
@@ -124,6 +126,7 @@ The helpers in `llm4free.Extra.tempmail.async_utils` wrap `TempMailIOAsync`:
 import asyncio
 from llm4free.Extra.tempmail.async_utils import get_temp_email, wait_for_message
 
+
 async def main():
     email, helper = await get_temp_email()
     print(f"Temporary email: {email}")
@@ -134,6 +137,7 @@ async def main():
             print(message.get("subject"), "-", message.get("from"))
     finally:
         await helper.delete()
+
 
 asyncio.run(main())
 ```

@@ -2,9 +2,8 @@ import hashlib
 import time
 from typing import Any, Optional
 
-from llm4free.browser_requests._http import compat as requests
-
 from llm4free.AIbase import SimpleModelList
+from llm4free.browser_requests._http import compat as requests
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.utils import ImageData, ImageResponse, load_cookies_file

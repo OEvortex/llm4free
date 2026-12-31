@@ -1,10 +1,11 @@
 """Yahoo image search engine with advanced filters."""
 
 from __future__ import annotations
-from llm4free import LitAgent
 
 from collections.abc import Mapping
 from typing import Any
+
+from llm4free import LitAgent
 
 from ...results import ImagesResult
 from .base import YahooSearchEngine
@@ -30,9 +31,7 @@ class YahooImages(YahooSearchEngine[ImagesResult]):
 
     search_url = "https://images.search.yahoo.com/search/images"
     search_method = "GET"
-    search_headers = {
-        "User-Agent": LitAgent().random()
-    }
+    search_headers = {"User-Agent": LitAgent().random()}
 
     # XPath selectors
     items_xpath = "//li[contains(@class, 'tile') and contains(@class, 'Sr')]"

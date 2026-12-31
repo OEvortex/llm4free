@@ -45,7 +45,9 @@ client = Client()  # optional: api_key=, proxies=, exclude=, exclude_images=, ex
 client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hi"}])
 
 # 2. Force a specific provider/model
-client.chat.completions.create(model="Gemini/gemini-3.6-flash", messages=[{"role": "user", "content": "Hi"}])
+client.chat.completions.create(
+    model="Gemini/gemini-3.6-flash", messages=[{"role": "user", "content": "Hi"}]
+)
 
 # 3. Bare model name — fuzzily matched
 client.chat.completions.create(model="gpt-4o", messages=[{"role": "user", "content": "Hi"}])
@@ -84,8 +86,10 @@ A dataclass describing a callable tool for function calling, convertible to an O
 ```python
 from llm4free.AIbase import Tool
 
+
 def get_weather(city: str) -> str:
     return f"Weather in {city}: Sunny, 75F"
+
 
 tool = Tool(
     name="get_weather",
@@ -93,7 +97,7 @@ tool = Tool(
     parameters={"city": {"type": "string", "description": "City name"}},
     implementation=get_weather,
 )
-print(tool.to_dict())   # OpenAI-compatible tool definition
+print(tool.to_dict())  # OpenAI-compatible tool definition
 print(tool.execute({"city": "London"}))
 ```
 
@@ -172,9 +176,9 @@ def get_message(self, response: Response) -> str:
 All providers in `llm4free.llm` subclass `OpenAICompatibleProvider` and expose the familiar `chat.completions.create(...)` interface. Import them by their module path.
 
 ```python
-from llm4free.llm.gemini import Gemini          # Free, no API key
-from llm4free.llm.gptfree import GptFree       # Free, no API key
-from llm4free.llm.Auth import Groq        # Requires API key
+from llm4free.llm.gemini import Gemini  # Free, no API key
+from llm4free.llm.gptfree import GptFree  # Free, no API key
+from llm4free.llm.Auth import Groq  # Requires API key
 from llm4free.llm.Auth.deepinfra import DeepInfra  # Requires API key
 ```
 
@@ -240,15 +244,13 @@ client = Client()
 
 # Chat with automatic provider selection
 response = client.chat.completions.create(
-    model="auto",
-    messages=[{"role": "user", "content": "Hello, how are you?"}]
+    model="auto", messages=[{"role": "user", "content": "Hello, how are you?"}]
 )
 print(response.choices[0].message.content)
 
 # Specify a provider/model explicitly (ProviderName/ModelName)
 response = client.chat.completions.create(
-    model="Gemini/gemini-3.6-flash",
-    messages=[{"role": "user", "content": "Hello"}]
+    model="Gemini/gemini-3.6-flash", messages=[{"role": "user", "content": "Hello"}]
 )
 print(response.choices[0].message.content)
 
@@ -336,17 +338,17 @@ The `model` object exposes the available models and voices across providers.
 from llm4free import model
 
 # LLM models
-model.llm.list()       # Dict[provider, List[model_name]]
+model.llm.list()  # Dict[provider, List[model_name]]
 model.llm.get("Gemini")  # List of models for a provider
 model.llm.providers()  # Provider metadata
-model.llm.summary()    # {"providers": ..., "models": ..., "provider_model_counts": {...}}
+model.llm.summary()  # {"providers": ..., "models": ..., "provider_model_counts": {...}}
 
 # TTS voices
-model.tts.list()       # Dict[provider, voices]
+model.tts.list()  # Dict[provider, voices]
 model.tts.get("ParlerTTS")
 
 # TTI models
-model.tti.list()       # Dict[provider, List[model_name]]
+model.tti.list()  # Dict[provider, List[model_name]]
 model.tti.get("PollinationsAI")
 model.tti.providers()  # Detailed provider metadata
 ```
@@ -397,7 +399,7 @@ The response can be:
 # Typical message structure for OpenAI-compatible providers
 message = {
     "role": "assistant",  # "assistant" or "user"
-    "content": "Response text"
+    "content": "Response text",
 }
 
 # With tool calls (if supported)
@@ -408,12 +410,9 @@ message = {
         {
             "id": "call_123",
             "type": "function",
-            "function": {
-                "name": "get_weather",
-                "arguments": '{"location": "NYC"}'
-            }
+            "function": {"name": "get_weather", "arguments": '{"location": "NYC"}'},
         }
-    ]
+    ],
 }
 ```
 

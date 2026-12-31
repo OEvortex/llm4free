@@ -143,9 +143,7 @@ class DigestAuth(AuthBase):
         ha2 = self._hash(algo, f"{method}:{uri}")
 
         if qop:
-            response = self._hash(
-                algo, f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}"
-            )
+            response = self._hash(algo, f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}")
         else:
             response = self._hash(algo, f"{ha1}:{nonce}:{ha2}")
 
@@ -162,7 +160,7 @@ class DigestAuth(AuthBase):
             fields.append(f'cnonce="{cnonce}"')
         if opaque is not None:
             fields.append(f'opaque="{opaque}"')
-        fields.append(f'algorithm={algo}')
+        fields.append(f"algorithm={algo}")
         return "Digest " + ", ".join(fields)
 
 

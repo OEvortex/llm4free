@@ -48,9 +48,7 @@ elif cover.b64_json:
 # 3. Narration
 resp = client.chat.completions.create(
     model="auto",
-    messages=[
-        {"role": "user", "content": "Turn this into a 60-second script:\n\n" + article}
-    ],
+    messages=[{"role": "user", "content": "Turn this into a 60-second script:\n\n" + article}],
 )
 message = resp.choices[0].message
 script = (message.content if message else "") or article

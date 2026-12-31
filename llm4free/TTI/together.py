@@ -2,11 +2,10 @@ import json
 import random
 from typing import Dict, Optional, cast
 
-from llm4free.browser_requests._http.exceptions import CurlError
+from llm4free.AIbase import SimpleModelList
 from llm4free.browser_requests._http import compat as requests
 from llm4free.browser_requests._http.compat import Session
-
-from llm4free.AIbase import SimpleModelList
+from llm4free.browser_requests._http.exceptions import CurlError
 from llm4free.litagent import LitAgent
 from llm4free.TTI.base import BaseImages, TTICompatibleProvider
 from llm4free.TTI.utils import ImageData, ImageResponse

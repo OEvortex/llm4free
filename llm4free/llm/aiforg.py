@@ -11,7 +11,6 @@ import uuid
 from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests._http import compat as requests
-
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,
@@ -37,7 +36,6 @@ DEFAULT_TIMEOUT = 180
 
 MODELS = {
     "gemini-3-flash-preview": "gemini-3-flash-preview",
-
 }
 AVAILABLE_MODELS = list(MODELS.keys())
 
@@ -175,11 +173,11 @@ class Completions(BaseCompletions):
             # Make sure it's after first occurrence
             first_aiforge = full_text.find("AIFORGE")
             if first_aiforge >= 0 and idx > first_aiforge + 20:
-                cut_start = full_text.rfind('\n\n', 0, idx)
+                cut_start = full_text.rfind("\n\n", 0, idx)
                 if cut_start == -1:
-                    cut_start = full_text.rfind('\n', 0, idx)
+                    cut_start = full_text.rfind("\n", 0, idx)
                 if cut_start == -1:
-                    cut_start = full_text.rfind('*', 0, idx)
+                    cut_start = full_text.rfind("*", 0, idx)
                 if cut_start >= 0:
                     full_text = full_text[:cut_start].rstrip()
                 else:
@@ -188,12 +186,20 @@ class Completions(BaseCompletions):
         if full_text:
             yield ChatCompletionChunk(
                 id=request_id,
-                choices=[Choice(index=0, delta=ChoiceDelta(content=full_text, role="assistant"), finish_reason=None)],
+                choices=[
+                    Choice(
+                        index=0,
+                        delta=ChoiceDelta(content=full_text, role="assistant"),
+                        finish_reason=None,
+                    )
+                ],
                 created=created_time,
                 model=model,
             )
 
-        final_choice = Choice(index=0, delta=ChoiceDelta(content=None, role=None), finish_reason="stop")
+        final_choice = Choice(
+            index=0, delta=ChoiceDelta(content=None, role=None), finish_reason="stop"
+        )
         yield ChatCompletionChunk(
             id=request_id,
             choices=[final_choice],
@@ -246,11 +252,11 @@ class Completions(BaseCompletions):
             first = full_text.find("AIFORGE")
             second = full_text.find("AIFORGE", first + 1)
             if second >= 0:
-                cut_start = full_text.rfind('\n\n', 0, second)
+                cut_start = full_text.rfind("\n\n", 0, second)
                 if cut_start == -1:
-                    cut_start = full_text.rfind('\n', 0, second)
+                    cut_start = full_text.rfind("\n", 0, second)
                 if cut_start == -1:
-                    cut_start = full_text.rfind('*', 0, second)
+                    cut_start = full_text.rfind("*", 0, second)
                 if cut_start >= 0:
                     full_text = full_text[:cut_start].rstrip()
                 else:

@@ -25,7 +25,6 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple, Type, Union, cast
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent
 from llm4free.llm.base import (
     BaseChat,
@@ -132,9 +131,7 @@ class CatalogCompletions(OpenAICompatCompletions):
         if stream:
             payload.update(cfg.stream_extra)
             return self._create_stream(request_id, created_time, model, payload, timeout, proxies)
-        return self._create_non_stream(
-            request_id, created_time, model, payload, timeout, proxies
-        )
+        return self._create_non_stream(request_id, created_time, model, payload, timeout, proxies)
 
     # -- transport ---------------------------------------------------------
     def _post(
@@ -163,7 +160,10 @@ class CatalogCompletions(OpenAICompatCompletions):
             post_kwargs["headers"] = client.headers
         if not cfg.proxies_on_session:
             post_kwargs["proxies"] = proxies
-            if call_proxies := (proxies or (getattr(client, "proxies", None) if cfg.proxies_fallback_to_client else None)):
+            if call_proxies := (
+                proxies
+                or (getattr(client, "proxies", None) if cfg.proxies_fallback_to_client else None)
+            ):
                 post_kwargs["proxies"] = call_proxies
         if self.post_impersonate:
             post_kwargs["impersonate"] = self.post_impersonate
@@ -238,16 +238,12 @@ class CatalogCompletions(OpenAICompatCompletions):
                     usage_data = data.get("usage", {})
                     if usage_data and not estimate_usage:
                         prompt_tokens = usage_data.get("prompt_tokens", prompt_tokens)
-                        completion_tokens = usage_data.get(
-                            "completion_tokens", completion_tokens
-                        )
+                        completion_tokens = usage_data.get("completion_tokens", completion_tokens)
                         total_tokens = usage_data.get("total_tokens", total_tokens)
 
                     content = self._delta_text(delta_data)
                     if content:
-                        completion_tokens += (
-                            count_tokens(content) if cfg.count_delta_tokens else 1
-                        )
+                        completion_tokens += count_tokens(content) if cfg.count_delta_tokens else 1
                         total_tokens = prompt_tokens + completion_tokens
 
                     chunk = ChatCompletionChunk(
@@ -258,8 +254,16 @@ class CatalogCompletions(OpenAICompatCompletions):
                                 delta=ChoiceDelta(
                                     content=content,
                                     role=(
-                                        (delta_data.get("role") if cfg.delta_role_passthrough else None)
-                                        or ("assistant" if cfg.delta_role_default and content else None)
+                                        (
+                                            delta_data.get("role")
+                                            if cfg.delta_role_passthrough
+                                            else None
+                                        )
+                                        or (
+                                            "assistant"
+                                            if cfg.delta_role_default and content
+                                            else None
+                                        )
                                     ),
                                     tool_calls=delta_data.get("tool_calls"),
                                 ),
@@ -322,7 +326,9 @@ class CatalogCompletions(OpenAICompatCompletions):
     ) -> ChatCompletion:
         cfg = self.config
         try:
-            response = self._post(self._hooked(payload), stream=False, timeout=timeout, proxies=proxies)
+            response = self._post(
+                self._hooked(payload), stream=False, timeout=timeout, proxies=proxies
+            )
             self._check_status(response)
             data = response.json()
 
@@ -354,9 +360,7 @@ class CatalogCompletions(OpenAICompatCompletions):
                     [m.get("content", "") for m in payload.get("messages", [])]
                 )
                 completion_est = count_tokens(
-                    "".join(
-                        str(c.message.content or "") for c in choices if c.message is not None
-                    )
+                    "".join(str(c.message.content or "") for c in choices if c.message is not None)
                 )
                 usage = CompletionUsage(
                     prompt_tokens=prompt_est,
@@ -551,8 +555,7 @@ def completions_class_for(slug: str) -> Type[CatalogCompletions]:
 def provider_classes() -> Dict[str, Type[OpenAICompatibleProvider]]:
     """Every generated provider, keyed by class name."""
     return {
-        info.class_name: get_provider_class(info.slug)
-        for info in catalog.generated_providers()
+        info.class_name: get_provider_class(info.slug) for info in catalog.generated_providers()
     }
 
 

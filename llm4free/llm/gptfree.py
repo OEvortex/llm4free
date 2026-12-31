@@ -1,13 +1,12 @@
 import base64
-from llm4free import LitAgent
 import json
 import time
 import uuid
 from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional, Union, cast
 
+from llm4free import LitAgent
 from llm4free.browser_requests._http import compat as requests
-
 from llm4free.llm.base import (
     BaseChat,
     BaseCompletions,

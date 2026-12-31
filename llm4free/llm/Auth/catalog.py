@@ -86,8 +86,8 @@ class TransportConfig:
     accepts_online_search: bool = False
     proxies_fallback_to_client: bool = False
     endpoint_attr: str = "base_url"
-    usage_mode: str = "server"          # "server" (trust payload usage) | "estimate"
-    delta_role_default: bool = False     # default streamed delta role to "assistant"
+    usage_mode: str = "server"  # "server" (trust payload usage) | "estimate"
+    delta_role_default: bool = False  # default streamed delta role to "assistant"
     delta_role_passthrough: bool = True  # copy the provider's delta role through
     stream_finish_reason_passthrough: bool = True
 

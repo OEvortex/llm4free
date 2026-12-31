@@ -175,9 +175,7 @@ class BestDriverBackend(BaseBackend):
         except Exception as exc:  # noqa: BLE001
             ic(f"click failed: {exc}")
             try:
-                await tab.evaluate(
-                    f"(document.elementFromPoint({x},{y})||{{}}).click?.()"
-                )
+                await tab.evaluate(f"(document.elementFromPoint({x},{y})||{{}}).click?.()")
             except Exception:  # noqa: BLE001
                 pass
 

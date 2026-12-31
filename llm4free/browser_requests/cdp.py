@@ -96,7 +96,9 @@ class CDPSession:
             port=port,
         )
         self.session_id: str = f"llm4free-{uuid.uuid4().hex[:12]}"
-        plumbed_port = self.port if (self.engine != "agent-browser" or launch_stealth_chrome) else None
+        plumbed_port = (
+            self.port if (self.engine != "agent-browser" or launch_stealth_chrome) else None
+        )
         self._backend = create_backend(
             self.engine,
             session_id=self.session_id,
@@ -299,8 +301,9 @@ class SyncCDPSession:
     def install_console_capture(self) -> None:
         self._run(self._async.install_console_capture())
 
-    def poll_console(self, marker: str, timeout: float = 30.0,
-                     interval: float = 0.5) -> Optional[str]:
+    def poll_console(
+        self, marker: str, timeout: float = 30.0, interval: float = 0.5
+    ) -> Optional[str]:
         return self._run(self._async.poll_console(marker, timeout, interval))
 
     def close(self) -> None:
@@ -368,10 +371,7 @@ def harvest_cookies(
         session.close()
 
     if domains:
-        cookies = [
-            c for c in cookies
-            if any(d in (c.get("domain") or "") for d in domains)
-        ]
+        cookies = [c for c in cookies if any(d in (c.get("domain") or "") for d in domains)]
     return {c["name"]: c["value"] for c in cookies if c.get("name")}
 
 
@@ -399,5 +399,3 @@ __all__ = [
 
 # Kept so tests that patch ``cdp_module.subprocess.run`` keep working.
 import subprocess  # noqa: E402,F401  (test patching surface)
-
-

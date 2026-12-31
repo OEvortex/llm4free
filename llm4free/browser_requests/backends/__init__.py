@@ -46,9 +46,13 @@ def _best_driver_available() -> bool:
     return True
 
 
-def resolve_engine(engine: Optional[str], *, headless: bool = True,
-                   launch_stealth_chrome: bool = False,
-                   port: Optional[int] = None) -> str:
+def resolve_engine(
+    engine: Optional[str],
+    *,
+    headless: bool = True,
+    launch_stealth_chrome: bool = False,
+    port: Optional[int] = None,
+) -> str:
     """Map a requested engine name (or ``None``) to a concrete backend name.
 
     Rules (in order):
@@ -79,9 +83,7 @@ def resolve_engine(engine: Optional[str], *, headless: bool = True,
     if key == "native":
         return "native"
     if key not in BACKENDS:
-        raise ValueError(
-            f"unknown engine {engine!r}; choose one of {sorted(BACKENDS)}"
-        )
+        raise ValueError(f"unknown engine {engine!r}; choose one of {sorted(BACKENDS)}")
     return key
 
 
@@ -97,7 +99,9 @@ def create_backend(
     proxy: Optional[str] = None,
 ) -> BaseBackend:
     """Instantiate the backend for ``engine``."""
-    key = resolve_engine(engine, headless=headless, launch_stealth_chrome=launch_stealth_chrome, port=port)
+    key = resolve_engine(
+        engine, headless=headless, launch_stealth_chrome=launch_stealth_chrome, port=port
+    )
     if key == "agent-browser":
         return AgentBrowserBackend(
             session_id,

@@ -26,7 +26,6 @@ import uuid
 from typing import Any, Dict, Generator, List, Optional
 
 from llm4free.browser_requests._http.compat import Session
-
 from llm4free.litagent import LitAgent
 from llm4free.llm.base import (
     BaseChat,
@@ -174,7 +173,9 @@ class Completions(BaseCompletions):
         try:
             response = self._post(payload, timeout, proxies)
             for delta_text in _iter_deltas(response):
-                completion_tokens = count_tokens(delta_text) if not completion_tokens else completion_tokens
+                completion_tokens = (
+                    count_tokens(delta_text) if not completion_tokens else completion_tokens
+                )
                 chunk = ChatCompletionChunk(
                     id=request_id,
                     choices=[

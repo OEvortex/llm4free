@@ -1,5 +1,6 @@
-from llm4free import Client
+from rich import print
 
+from llm4free import Client
 
 c = Client()
 
@@ -10,9 +11,7 @@ weather_tool = {
         "description": "Get the current weather for a city.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "city": {"type": "string", "description": "City name."}
-            },
+            "properties": {"city": {"type": "string", "description": "City name."}},
             "required": ["city"],
         },
     },
@@ -26,6 +25,4 @@ resp = c.chat.completions.create(
     max_tokens=100,
     tools=[weather_tool],
 )
-from rich import print
 print(resp)
-

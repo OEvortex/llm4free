@@ -25,6 +25,7 @@ A versatile timing decorator that measures and displays the execution time of bo
 ```python
 from llm4free.AIutel import timeIt
 
+
 @timeIt
 def my_function():
     # Your code here
@@ -44,6 +45,7 @@ A configurable retry decorator that automatically retries functions on exception
 
 ```python
 from llm4free.AIutel import retry
+
 
 @retry(retries=5, delay=2)
 def unreliable_function():
@@ -85,7 +87,7 @@ def unreliable_function():
 def timeIt(func: Callable) -> Callable:
     """
     Decorator to measure execution time of a function (sync or async).
-    Prints: - Execution time for '{func.__name__}' : {elapsed:.6f} Seconds.  
+    Prints: - Execution time for '{func.__name__}' : {elapsed:.6f} Seconds.
     """
 ```
 
@@ -113,13 +115,15 @@ def retry(retries: int = 3, delay: float = 1) -> Callable:
 from llm4free.AIutel import timeIt
 import time
 
+
 @timeIt
 def cpu_intensive_task():
     """Simulate CPU-intensive work."""
     total = 0
     for i in range(1000000):
-        total += i ** 2
+        total += i**2
     return total
+
 
 result = cpu_intensive_task()
 # Output: - Execution time for 'cpu_intensive_task' : 0.123456 Seconds.
@@ -131,15 +135,18 @@ result = cpu_intensive_task()
 import asyncio
 from llm4free.AIutel import timeIt
 
+
 @timeIt
 async def async_api_call():
     """Simulate async API call."""
     await asyncio.sleep(1)
     return {"status": "success"}
 
+
 async def main():
     result = await async_api_call()
     # Output: - Execution time for 'async_api_call' : 1.001234 Seconds.
+
 
 asyncio.run(main())
 ```
@@ -150,12 +157,14 @@ asyncio.run(main())
 from llm4free.AIutel import retry
 import random
 
+
 @retry(retries=3, delay=1)
 def unreliable_network_call():
     """Simulate unreliable network operation."""
     if random.random() < 0.7:  # 70% failure rate
         raise ConnectionError("Network timeout")
     return {"data": "success"}
+
 
 try:
     result = unreliable_network_call()
@@ -170,12 +179,14 @@ except ConnectionError as e:
 from llm4free.AIutel import retry
 import requests
 
+
 @retry(retries=5, delay=2)
 def fetch_data_with_retry(url):
     """Fetch data with automatic retry on failure."""
     response = requests.get(url, timeout=10)
     response.raise_for_status()
     return response.json()
+
 
 # Usage
 try:
@@ -193,6 +204,7 @@ import time
 
 from llm4free.AIutel import timeIt, retry
 
+
 @timeIt
 @retry(retries=3, delay=0.5)
 def critical_operation():
@@ -200,10 +212,11 @@ def critical_operation():
     # Simulate operation that might fail
     if random.random() < 0.3:
         raise RuntimeError("Operation failed")
-    
+
     # Simulate work
     time.sleep(0.1)
     return "Operation completed"
+
 
 result = critical_operation()
 # Output shows both retry attempts and final execution time
@@ -216,13 +229,13 @@ import random
 
 from llm4free.AIutel import timeIt, retry
 
+
 class DataProcessor:
-    
     @timeIt
     def process_data(self, data):
         """Process data with timing."""
         return [item.upper() for item in data]
-    
+
     @retry(retries=5, delay=1)
     def save_to_database(self, data):
         """Save data with retry logic."""
@@ -230,6 +243,7 @@ class DataProcessor:
         if random.random() < 0.2:
             raise ConnectionError("Database connection failed")
         return "Data saved successfully"
+
 
 processor = DataProcessor()
 result = processor.process_data(["hello", "world"])
@@ -243,6 +257,7 @@ import asyncio
 import random
 from llm4free.AIutel import retry
 
+
 # retry() detects coroutine functions and awaits them between attempts
 @retry(retries=3, delay=1)
 async def unreliable_async_operation():
@@ -252,11 +267,13 @@ async def unreliable_async_operation():
         raise RuntimeError("Async operation failed")
     return "Async success"
 
+
 async def main():
     try:
         print(await unreliable_async_operation())
     except Exception as e:
         print(f"Failed: {e}")
+
 
 asyncio.run(main())
 ```
@@ -275,9 +292,11 @@ The [`retry`](../llm4free/AIutel.py#L69) decorator handles exceptions gracefully
 ```python
 from llm4free.AIutel import retry
 
+
 @retry(retries=2, delay=0.5)
 def failing_function():
     raise ValueError("This always fails")
+
 
 try:
     failing_function()
@@ -296,14 +315,17 @@ import random
 
 from llm4free.AIutel import retry
 
+
 class CustomRetryError(Exception):
     pass
+
 
 @retry(retries=3, delay=1)
 def operation_with_custom_exceptions():
     """Function that raises custom exceptions."""
     error_type = random.choice([ValueError, TypeError, CustomRetryError])
     raise error_type(f"Custom error: {error_type.__name__}")
+
 
 try:
     operation_with_custom_exceptions()
@@ -330,6 +352,7 @@ The [`timeIt`](../llm4free/AIutel.py#L15) decorator adds minimal overhead:
 @timeIt
 def minimal_function():
     return 42
+
 
 # Typical overhead: 1-5 microseconds
 # For functions running < 1ms, overhead might be noticeable

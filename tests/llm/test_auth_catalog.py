@@ -73,7 +73,9 @@ def test_detect_provider_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert catalog.detect_provider_from_env().slug == "cerebras"
 
 
-def test_custom_provider_dir_is_loaded(tmp_path, monkeypatch: pytest.MonkeyPatch, catalog_entry) -> None:
+def test_custom_provider_dir_is_loaded(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, catalog_entry
+) -> None:
     entry_file = tmp_path / "custom.yaml"
     entry_file.write_text(json.dumps({"providers": [catalog_entry]}), encoding="utf-8")
     monkeypatch.setenv(catalog.PROVIDER_DIR_ENV, str(tmp_path))
@@ -93,7 +95,12 @@ def test_custom_provider_dir_is_loaded(tmp_path, monkeypatch: pytest.MonkeyPatch
 def test_parse_models_maps_declared_fields() -> None:
     payload = {
         "data": [
-            {"id": "gpt-4o", "name": "GPT-4o", "context_length": 128000, "max_completion_tokens": 16384},
+            {
+                "id": "gpt-4o",
+                "name": "GPT-4o",
+                "context_length": 128000,
+                "max_completion_tokens": 16384,
+            },
             {"id": "vision-model", "architecture": {"input_modalities": ["text", "image"]}},
             {"name": "no id"},
         ]
@@ -171,9 +178,7 @@ def test_fetch_models_uses_catalog_parser(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert captured["impersonate"] == "chrome120"
     assert [m.id for m in models] == ["meta/llama-3.3-70b-instruct"]
     # Cached for the next call.
-    assert [m.id for m in model_fetcher.get_fetched_models(info)] == [
-        "meta/llama-3.3-70b-instruct"
-    ]
+    assert [m.id for m in model_fetcher.get_fetched_models(info)] == ["meta/llama-3.3-70b-instruct"]
 
 
 def test_fetch_models_swallows_errors(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
@@ -242,9 +247,7 @@ def test_generated_provider_requires_api_key(monkeypatch: pytest.MonkeyPatch) ->
         cls()
 
 
-def test_generated_provider_builds_client(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
-) -> None:
+def test_generated_provider_builds_client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv(model_fetcher.CACHE_DIR_ENV, str(tmp_path))
     monkeypatch.setattr(model_fetcher, "fetch_models", lambda *a, **k: [])
     monkeypatch.setattr(
@@ -446,7 +449,11 @@ class _LocalHandler:
                 if self.path.rstrip("/").endswith("/models"):
                     body = {
                         "data": [
-                            {"id": "local-model", "context_length": 4096, "max_completion_tokens": 512}
+                            {
+                                "id": "local-model",
+                                "context_length": 4096,
+                                "max_completion_tokens": 512,
+                            }
                         ]
                     }
                     self._send(_json.dumps(body).encode(), "application/json")

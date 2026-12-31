@@ -209,9 +209,24 @@ class BraveVideos(BraveBase):
             if any(
                 month in text.lower()
                 for month in (
-                    "jan", "feb", "mar", "apr", "may", "jun", "jul",
-                    "aug", "sep", "oct", "nov", "dec", "hour", "day",
-                    "week", "month", "year", "ago",
+                    "jan",
+                    "feb",
+                    "mar",
+                    "apr",
+                    "may",
+                    "jun",
+                    "jul",
+                    "aug",
+                    "sep",
+                    "oct",
+                    "nov",
+                    "dec",
+                    "hour",
+                    "day",
+                    "week",
+                    "month",
+                    "year",
+                    "ago",
                 )
             ):
                 published = text
@@ -232,7 +247,6 @@ class BraveVideos(BraveBase):
             content=description,
             images={"thumbnail": thumbnail} if thumbnail else {},
         )
-
 
     def _parse_view_count(self, text: str) -> int:
         """Parse view count from text like '1.31M' or '17K'.
