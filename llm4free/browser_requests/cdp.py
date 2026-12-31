@@ -317,6 +317,65 @@ class SyncCDPSession:
                 self._thread.join(timeout=10)
 
 
+def harvest_cookies(
+    url: str,
+    *,
+    domains: Optional[List[str]] = None,
+    headless: bool = False,
+    timeout: float = 60.0,
+    wait: float = 5.0,
+    engine: Optional[str] = None,
+) -> Dict[str, str]:
+    """Open ``url`` in a stealth browser and return its cookies.
+
+    Replaces the old ``agent-browser`` CLI subprocess harvester: the browser
+    is driven over :class:`SyncCDPSession`, then polled until cookies appear
+    (Cloudflare/JS challenges need a moment to set ``cf_clearance``).
+
+    Args:
+        url: Page to visit before reading the cookie jar.
+        domains: Only return cookies whose domain contains one of these.
+        headless: Run the browser headless (headed is needed to solve an
+            interactive challenge).
+        timeout: Max seconds to wait for cookies to show up.
+        wait: Initial settle time after navigation.
+        engine: Optional backend override (``chrome``/``agent-browser``/
+            ``best-driver``/``lightpanda``). Defaults to the stealth route.
+
+    Returns:
+        ``{cookie_name: value}``, newest values winning on name clashes.
+    """
+    import time as _time
+
+    session = SyncCDPSession(
+        headless=headless,
+        launch_stealth_chrome=engine is None,
+        engine=engine,
+    )
+    try:
+        session.start()
+        session.navigate(url)
+        if wait > 0:
+            _time.sleep(wait)
+
+        deadline = _time.time() + max(0.0, timeout - wait)
+        cookies: List[dict] = []
+        while True:
+            cookies = session.get_cookies_list([url])
+            if cookies or _time.time() >= deadline:
+                break
+            _time.sleep(2.0)
+    finally:
+        session.close()
+
+    if domains:
+        cookies = [
+            c for c in cookies
+            if any(d in (c.get("domain") or "") for d in domains)
+        ]
+    return {c["name"]: c["value"] for c in cookies if c.get("name")}
+
+
 __all__ = [
     "CDPSession",
     "SyncCDPSession",
@@ -330,6 +389,7 @@ __all__ = [
     "launch_lightpanda",
     "find_chrome_binary",
     "find_lightpanda_path",
+    "harvest_cookies",
     "cdp_alive",
     "free_port",
     "ensure_running",
