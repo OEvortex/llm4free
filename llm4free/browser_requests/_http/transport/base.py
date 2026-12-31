@@ -6,7 +6,7 @@ import os
 import ssl
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator, Protocol, runtime_checkable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from ..models import Headers
 
@@ -61,8 +61,11 @@ class ProxyInfo:
             scheme=scheme,
             host=parts.hostname or "",
             port=parts.port or default_port,
-            username=parts.username,
-            password=parts.password,
+            # Credentials are percent-decoded: a caller may quote them when
+            # building the URL (e.g. base64 padding in ``user:pass@``) but the
+            # wire expects the raw value.
+            username=unquote(parts.username) if parts.username is not None else None,
+            password=unquote(parts.password) if parts.password is not None else None,
         )
 
 

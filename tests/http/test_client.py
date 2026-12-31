@@ -603,6 +603,24 @@ def test_trust_env_proxy_and_no_proxy(monkeypatch):
     c.close()
 
 
+def test_proxy_credentials_are_percent_decoded():
+    """A quoted credential must reach the wire unquoted.
+
+    ``ProxyManager`` builds ``http://<quote(cred)>:1@host:port``; the base64
+    padding stays ``%3D%3D`` or the proxy answers 407.
+    """
+    from llm4free.browser_requests._http.transport.base import ProxyInfo
+
+    info = ProxyInfo.parse("http://abc%3D%3D:1@10.0.0.1:8081")
+    assert info.username == "abc=="
+    assert info.password == "1"
+    assert info.host == "10.0.0.1" and info.port == 8081
+
+    # No percent-encoding present -> unchanged.
+    plain = ProxyInfo.parse("http://user:pass@10.0.0.2:3128")
+    assert plain.username == "user" and plain.password == "pass"
+
+
 # --- auth/netconfig units (no I/O) -----------------------------------------
 def test_netrc_auth_parses(monkeypatch, tmp_path):
     from llm4free.browser_requests._http.netconfig import netrc_auth
