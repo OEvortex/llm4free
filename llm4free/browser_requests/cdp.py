@@ -53,7 +53,6 @@ from .native_cdp import CDPClient, CDPError
 from .stealth import CHROME_UA_FORMAT, STEALTH_INIT_JS, masked_chrome_user_agent
 
 
-
 class CDPSession:
     """Async browser session with pluggable engines.
 
