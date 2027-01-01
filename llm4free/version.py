@@ -1,2 +1,2 @@
-__version__ = "2026.12.21"
+__version__ = "2027.1.1"
 __prog__ = "llm4free"
